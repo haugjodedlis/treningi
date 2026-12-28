@@ -1,6 +1,6 @@
 // Działanie bez internetu: najpierw próbuje pobrać świeżą wersję (żeby aktualizacje docierały),
 // a gdy sieci nie ma – używa zapisanej kopii.
-const CACHE = 'trening-v4';
+const CACHE = 'trening-v5';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
