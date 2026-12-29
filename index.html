@@ -715,6 +715,10 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .g-loc0{font-weight:600}
 .gym-back{display:flex;align-items:center;gap:6px;font-family:'Bitter',serif;font-weight:700;font-size:20px;margin:0 0 12px;color:var(--text)}
 .gym-back svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2}
+
+.gym-add1{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:14px}
+.gym-add1 .px-search{margin:0}
+.gym-add1 .btn{padding:0 22px;height:auto;align-self:stretch}
 </style>
 </head>
 <body>
@@ -2067,6 +2071,14 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // =====================================================================
   // Siłownie: lista, wybór przy otwieraniu treningu
   // =====================================================================
+  const chainOf = g => g.chain || g.name;
+  // Sieci: ulubione, potem z ulubioną lokalizacją, potem wg liczby treningów i ostatniego razu
+  function chainsSorted() {
+    const cnt = {}, last = {};
+    sortedKeys().forEach(k => { const g = data.gyms.find(x => x.id === data.workouts[k].gym); if (g) { const c = chainOf(g); cnt[c] = (cnt[c] || 0) + 1; last[c] = k; } });
+    const sc = c => ((data.favChains || []).includes(c) ? 2 : 0) + (data.gyms.some(g => chainOf(g) === c && g.fav) ? 1 : 0);
+    return [...new Set(data.gyms.map(chainOf))].sort((x, y) => sc(y) - sc(x) || (cnt[y] || 0) - (cnt[x] || 0) || (last[y] || '').localeCompare(last[x] || '') || x.localeCompare(y));
+  }
   // Wybór siłowni w dwóch krokach: najpierw sieć, potem jej lokalizacja
   function openGymPicker(key, chain) {
     const w = data.workouts[key];
@@ -2074,11 +2086,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const cur = data.gyms.find(g => g.id === w.gym);
     const done = () => { saveData(); closeSheet(); if (currentView === 'workout' && wkKey === key) renderWorkout(); };
     if (chain === undefined) {
-      // sieci: ulubione, potem z ulubioną lokalizacją, potem wg liczby treningów i ostatniego razu
-      const cnt = {}, last = {};
-      sortedKeys().forEach(k => { const g = data.gyms.find(x => x.id === data.workouts[k].gym); if (g) { const c = g.chain || g.name; cnt[c] = (cnt[c] || 0) + 1; last[c] = k; } });
-      const sc = c => ((data.favChains || []).includes(c) ? 2 : 0) + (all.some(g => (g.chain || g.name) === c && g.fav) ? 1 : 0);
-      const chains = [...new Set(all.map(g => g.chain || g.name))].sort((x, y) => sc(y) - sc(x) || (cnt[y] || 0) - (cnt[x] || 0) || (last[y] || '').localeCompare(last[x] || ''));
+      const chains = chainsSorted();
       const nLoc = c => all.filter(g => (g.chain || g.name) === c).length;
       openSheet(`<h2>Gdzie trenujesz?</h2>
         ${chains.map(c => `<button class="btn gym-pick ${cur && (cur.chain || cur.name) === c ? 'primary' : ''}" data-act="chain" data-c="${esc(c)}">
@@ -2100,28 +2108,48 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   }
   document.querySelector('#viewWorkout .wk-title').addEventListener('click', () => { if (wkKey && data.gyms.length) openGymPicker(wkKey); });
 
+  let gymsChain = null;   // otwarta sieć w zakładce „Siłownie” (null = lista sieci)
   function renderGyms() {
     const count = id => Object.values(data.workouts).filter(w => w.gym === id).length;
+    if (gymsChain && !data.gyms.some(g => chainOf(g) === gymsChain)) gymsChain = null;
+    if (!gymsChain) {
+      const n = c => data.gyms.filter(g => chainOf(g) === c).reduce((a, g) => a + count(g.id), 0);
+      $('gymsContent').innerHTML = `
+        <div class="gym-add2">
+          <input class="px-search" id="gymChain" placeholder="Sieć" autocomplete="off" list="gymChains">
+          <input class="px-search" id="gymLoc" placeholder="Lokalizacja" autocomplete="off">
+          <button class="btn primary" id="gymAddBtn">Dodaj</button></div>
+        <datalist id="gymChains">${chainsSorted().map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+        ${chainsSorted().map(c => { const fav = (data.favChains || []).includes(c);
+          return `<div class="workout-card gym-card" data-chain="${esc(c)}"><div class="info"><div class="name"><span class="g-chain">${esc(c)}</span></div>
+          <div class="meta">treningi: ${n(c)}</div></div>
+          <button class="fav-btn ${fav ? 'on' : ''}" data-favchain="${esc(c)}" aria-label="${fav ? 'Usuń sieć z ulubionych' : 'Ulubiona sieć'}">${STAR}</button>
+          <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>`; }).join('')
+          || '<p class="section-note">Brak siłowni</p>'}`;
+      return;
+    }
     $('gymsContent').innerHTML = `
-      <div class="gym-add2">
-        <input class="px-search" id="gymChain" placeholder="Sieć" autocomplete="off" list="gymChains">
-        <input class="px-search" id="gymLoc" placeholder="Lokalizacja" autocomplete="off">
-        <button class="btn primary" id="gymAddBtn">Dodaj</button></div>
-      <datalist id="gymChains">${[...new Set(data.gyms.map(g => g.chain).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
-      ${gymsSorted().map(g => `<div class="workout-card gym-card" data-gym="${esc(g.id)}"><div class="info"><div class="name">${gymLabel(g, true)}</div>
+      <button class="gym-back" data-gback="1"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>${esc(gymsChain)}</button>
+      <div class="gym-add1"><input class="px-search" id="gymLoc" placeholder="Lokalizacja" autocomplete="off"><button class="btn primary" id="gymAddBtn">Dodaj</button></div>
+      ${gymsSorted().filter(g => chainOf(g) === gymsChain).map(g => `<div class="workout-card gym-card" data-gym="${esc(g.id)}"><div class="info"><div class="name"><span class="g-loc0">${esc(g.loc || g.name)}</span></div>
         <div class="meta">treningi: ${count(g.id)}${g.step ? ` · stos co ${fmtN(g.step)} kg` : ''}${g.stacks ? ` · stosy: ${g.stacks.length}` : ''}</div></div>
         <button class="fav-btn ${g.fav ? 'on' : ''}" data-fav="${esc(g.id)}" aria-label="${g.fav ? 'Usuń z ulubionych' : 'Dodaj do ulubionych'}">${STAR}</button>
-        <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>`).join('')
-        || '<p class="section-note">Brak siłowni</p>'}`;
+        <svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></div>`).join('')}`;
   }
   function addGym() {
-    const chain = $('gymChain').value.trim(), loc = $('gymLoc').value.trim();
+    const chain = gymsChain || $('gymChain').value.trim(), loc = $('gymLoc').value.trim();
+    if (gymsChain && !loc) { $('gymLoc').focus(); return; }
     if (!chain) { $('gymChain').focus(); return; }
     data.gyms.push({ id: 'g' + Date.now().toString(36), chain, loc, name: fullGymName(chain, loc) });
     saveData(); renderGyms();
   }
   $('gymsContent').addEventListener('click', e => {
     if (e.target.closest('#gymAddBtn')) { addGym(); return; }
+    if (e.target.closest('[data-gback]')) { gymsChain = null; renderGyms(); return; }
+    const fc = e.target.closest('[data-favchain]');
+    if (fc) { const c = fc.dataset.favchain, a = data.favChains, k = a.indexOf(c); if (k >= 0) a.splice(k, 1); else a.push(c); saveData(); renderGyms(); return; }
+    const ch = e.target.closest('[data-chain]');
+    if (ch) { gymsChain = ch.dataset.chain; renderGyms(); return; }
     const f = e.target.closest('[data-fav]');
     if (f) { const g = data.gyms.find(x => x.id === f.dataset.fav); g.fav = !g.fav; if (!g.fav) delete g.fav; saveData(); renderGyms(); return; }
     const c = e.target.closest('[data-gym]');
@@ -2169,6 +2197,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (ch) {
       const old = g.chain;
       g.chain = ch; g.loc = lc; g.name = fullGymName(ch, lc);
+      if (gymsChain === old) gymsChain = data.gyms.some(x => x !== g && chainOf(x) === old) ? old : ch;
       // zmiana nazwy sieci przenosi oznaczenie ulubionej, jeśli nikt inny nie używa starej nazwy
       const fc = data.favChains;
       if (old !== ch && fc.includes(old) && !data.gyms.some(x => x !== g && x.chain === old)) { fc.splice(fc.indexOf(old), 1); if (!fc.includes(ch)) fc.push(ch); }
@@ -2747,7 +2776,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (name === 'list') { renderList(); $('viewList').classList.add('active'); }
     else if (name === 'progress') { renderProgress(); $('viewProgress').classList.add('active'); }
     else if (name === 'library') { openLibrary(); $('viewLibrary').classList.add('active'); }
-    else if (name === 'gyms') { renderGyms(); $('viewGyms').classList.add('active'); }
+    else if (name === 'gyms') { gymsChain = null; renderGyms(); $('viewGyms').classList.add('active'); }
     else if (name === 'plan') { planSnap = planJSON(); renderPlan(); $('viewPlan').classList.add('active'); }
     else if (name === 'sheet') { renderSheet(); $('viewSheet').classList.add('active'); }
     else if (name === 'picker' && wkKey && data.workouts[wkKey]) { openPicker(param); $('viewPicker').classList.add('active'); }
