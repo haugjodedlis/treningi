@@ -2527,11 +2527,15 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     return ss.length ? `${ss.length}×${setTxt({ w, r: Math.min(...ss.map(s => s.r)) })}` : '–';
   }
   function topSet(e) { return setsOf(e).reduce((b, s) => !b || s.w > b.w || (s.w === b.w && s.r > b.r) ? s : b, null); }
-  function workW(e) {   // ciężar roboczy: najcięższy, na którym zrobiona co najmniej połowa serii
+  // Ciężar roboczy, tak samo jak przy liczeniu celu: najcięższy, na którym (lub ciężej) zrobiona co najmniej połowa serii.
+  // Przy maszynach z pomocą ciężej = mniej pomocy.
+  function workW(e, share = 0.5) {
     const ss = setsOf(e); if (!ss.length) return null;
-    const ws = [...new Set(ss.map(s => s.w || 0))].sort((a, b) => b - a);
-    return ws.find(w => ss.filter(s => (s.w || 0) === w).length * 2 >= ss.length) ?? ws[ws.length - 1];
+    const assist = P(e.ex).mode === 'assist';
+    const ws = [...new Set(ss.map(s => s.w || 0))].sort((a, b) => assist ? a - b : b - a);
+    return ws.find(w => ss.filter(s => assist ? (s.w || 0) <= w : (s.w || 0) >= w).length >= ss.length * share);
   }
+  const heavyW = e => workW(e, 0);   // najcięższa seria
   function planLog() {   // dla każdego zaliczonego dnia: który trening planu, czy zaliczony, co pominięte
     const plan = activePlan(), out = {};
     if (!plan || !plan.sessions.length) return out;
@@ -2660,7 +2664,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
         if (ref !== last && workW(last.e) > workW(ref.e)) raised.push(id);
       }
       const ex = getEx(id), part = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
-      rowsEx.push({ id, g, many, part, main: ex.role === 'Główne', n: ins.length, a: ins.length > 1 ? sessTxt(ins[0].e, workW(ins[0].e)) : '', b: sessTxt(ins[ins.length - 1].e, workW(ins[ins.length - 1].e)) });
+      rowsEx.push({ id, g, many, part, main: ex.role === 'Główne', n: ins.length, a: ins.length > 1 ? sessTxt(ins[0].e, workW(ins[0].e)) : '', b: sessTxt(last.e, list.length === 1 ? heavyW(last.e) : workW(last.e)) });   // pierwszy raz: najcięższa seria
     });
     const pOrd = BAR_PARTS.concat(['Inne']);
     rowsEx.sort((x, y) => pOrd.indexOf(x.part) - pOrd.indexOf(y.part) || (y.main - x.main) || y.n - x.n);
