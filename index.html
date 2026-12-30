@@ -680,7 +680,11 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .ss-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;background:#fff;border:1px solid var(--accent);border-radius:3px;font-size:14px}
 .ss-banner button{color:var(--danger);font-size:14px;padding:4px 2px}
 
-.head-btns{display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.ex-top{display:flex;align-items:center;gap:10px}
+.ex-top .ex-counter{flex:1;min-width:0;margin:0}
+.head-btns{display:flex;gap:8px;flex:0 0 auto}
+.head-btns .info-btn{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;line-height:1;background:#fff}
+.head-btns .ss-add svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .info-btn.ss-add{font-style:normal;font-size:19px;font-family:'Fira Sans',sans-serif;color:var(--accent)}
 
 .qp-pair{display:block;font-size:12px;font-weight:500;color:var(--accent);margin-top:1px}
@@ -799,6 +803,8 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .eh-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
 .eh-dot{fill:var(--accent);stroke:#fff;stroke-width:2}
 .eh-cross{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.eh-tip[hidden]{display:none}
+.eh-chart:not(.on) .eh-cross,.eh-chart:not(.on) .eh-hot{display:none}
 .eh-hot{fill:#fff;stroke:var(--accent);stroke-width:2.5}
 .eh-unit{position:absolute;left:0;top:-6px;font-size:11.5px;color:var(--muted)}
 .eh-tip{position:absolute;pointer-events:none;background:var(--text);color:#fff;border-radius:3px;padding:5px 8px;font-size:12.5px;white-space:nowrap;display:flex;flex-direction:column;font-family:'Cyfry','Fira Sans',sans-serif}
@@ -808,7 +814,19 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .eh-d{font-family:'Cyfry','Fira Sans',sans-serif;font-size:14.5px;white-space:nowrap}
 .eh-d span{display:block;font-family:'Fira Sans',sans-serif;font-size:12px;color:var(--muted);margin-top:2px;white-space:normal}
 .eh-r{text-align:right;font-family:'Cyfry','Fira Sans',sans-serif;font-size:14.5px}
-.eh-r span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.eh-r{font-weight:500}
+.st-pchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.st-chip.sm{height:28px;padding:0 10px;font-size:13px}
+.st-tb.drop b{background:#F6E1DB}
+.st-key i.drop{background:#F6E1DB;border:0;border-radius:2px}
+.info-btn.mx-btn{font-style:normal;font-family:'Fira Sans',sans-serif;font-size:13px;font-weight:700;color:var(--b-color)}
+.info-btn.mx-btn.on{background:var(--b-color);border-color:var(--b-color);color:#fff}
+.eh-mx{fill:var(--b-color);stroke:#fff;stroke-width:2}
+.eh-max{font-style:normal;font-family:'Fira Sans',sans-serif;font-size:11px;font-weight:600;color:#fff;background:var(--b-color);border-radius:2px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.eh-leg{display:flex;justify-content:flex-end;gap:14px;font-size:12px;color:var(--muted);margin-top:2px}
+.eh-leg span{display:flex;align-items:center;gap:5px}
+.eh-leg i.l{width:16px;height:2px;background:var(--accent);border-radius:1px}
+.eh-leg i.d{width:8px;height:8px;background:var(--b-color);transform:rotate(45deg)}
 </style>
 </head>
 <body>
@@ -1179,7 +1197,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       const w = data.workouts[k];
       if (onlyGym && (w.gym || null) !== gym) return;
       (w.exercises || []).forEach(e => {
-        if (e.ex === id && e.status === 'done' && e.results && e.results.length) out.push({ key: k, results: e.results, imported: !!w.imported });
+        if (e.ex === id && e.status === 'done' && !e.max && e.results && e.results.length) out.push({ key: k, results: e.results, imported: !!w.imported });
       });
     });
     return out;
@@ -1455,12 +1473,23 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   let wkKey = null;
   const W = () => data.workouts[wkKey];
 
+  // Próba maksymalna: max = najcięższa seria z co najmniej 1 powtórzeniem
+  const maxSet = sx => (sx.results || []).filter(s => s && s.r > 0 && s.w > 0).reduce((b, s) => !b || s.w > b.w || (s.w === b.w && s.r > b.r) ? s : b, null);
+  function prevMax(id, beforeKey) {
+    let best = null;
+    sortedKeys().filter(k => k < beforeKey).forEach(k => (data.workouts[k].exercises || []).forEach(e => {
+      if (e.ex === id && e.max && e.status === 'done') { const m = maxSet(e); if (m && (!best || m.w > best.w || (m.w === best.w && m.r > best.r))) best = { ...m, k }; }
+    }));
+    return best;
+  }
+  const canMax = p => p.mode === 'weight';
   function newSx(id) { return { ex: id, status: 'pending', results: null, draft: null }; }
 
   function draftFor(w, idx) {
     const sx = w.exercises[idx];
     if (sx.draft) return sx.draft;
     if (sx.status === 'done' && sx.results) return sx.results.map(r => ({ ...r }));
+    if (sx.max) return [{ w: null, r: null }];
     const p = pFor(sx.ex, wkKey), t = targetFor(sx.ex, wkKey);
     let base = p.sets;
     if (p.mode === 'none' && t.last) return t.last.results.map(r => ({ ...r }));
@@ -1487,7 +1516,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   function metTarget(w, sx) {
     if (sx.status !== 'done' || !sx.results) return false;
     const p = pFor(sx.ex, wkKey);
-    if (p.mode === 'none') return true;
+    if (p.mode === 'none' || sx.max) return true;
     const t = targetFor(sx.ex, wkKey);
     return sx.results.every(s => s.r >= t.r && (!usesWeight(p) || t.w === null || (p.mode === 'assist' ? s.w <= t.w : s.w >= t.w)));
   }
@@ -1519,10 +1548,12 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const draft = draftFor(w, idx);
     const hasW = usesWeight(p);
     const u = repUnit(p);
-    const split = !!sx.split && canSplit(ex, p);
+    const split = !!sx.split && canSplit(ex, p) && !sx.max;
     const ln = (k, v) => `<div><span class="k">${k}</span> ${v}</div>`;
     let targetBox;
-    if (p.mode === 'none') targetBox = `<div class="target-lines">${ln(t.last ? 'Ostatnio' : 'Na start', t.last ? resultsText(ex, p, t.last.results) : targetText(ex, p, t))}</div>`;
+    const mx = !!sx.max && canMax(p), pm = mx ? prevMax(sx.ex, wkKey) : null;
+    if (mx) targetBox = pm ? `<div class="target-lines"><div class="tl-goal"><span class="k">Poprzedni max</span> <span class="v">${oneSet(ex, p, pm.w, pm.r)}</span></div></div>` : '';
+    else if (p.mode === 'none') targetBox = `<div class="target-lines">${ln(t.last ? 'Ostatnio' : 'Na start', t.last ? resultsText(ex, p, t.last.results) : targetText(ex, p, t))}</div>`;
     else targetBox = `<div class="target-lines">
       <div class="tl-goal"><span class="k">${sx.status === 'done' ? 'Cel był' : 'Cel'}</span> <span class="v">${targetText(ex, p, t)}</span></div>
       ${inSS ? '' : ln('Zakres', rangeText(p)) + ln('Progres', stepText(ex, p))}${t.last ? ln('Ostatnio', resultsText(ex, p, t.last.results)) : ''}</div>`;
@@ -1530,26 +1561,26 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       ${inSS ? `<div class="ss-head"><div class="ex-counter">Ćwiczenie ${idx + 1} · ${esc(partLbl(ex.part || ''))}</div>
         <div class="ss-sets"><span>Serie</span><button data-sets="-1" ${draft.length <= 1 ? 'disabled' : ''} aria-label="Usuń serię">−</button><button data-sets="1" aria-label="Dodaj serię">+</button></div>
         <button class="info-btn" data-info="${esc(sx.ex)}" aria-label="Opis ćwiczenia">i</button></div>
-        <div class="ex-name">${esc(ex.en)}</div>` : `<div class="head-row"><div>
-        <div class="ex-counter">Ćwiczenie ${idx + 1} · ${esc(partLbl(ex.part || ''))}</div>
+        <div class="ex-name">${esc(ex.en)}</div>` : `<div class="ex-top"><div class="ex-counter">Ćwiczenie ${idx + 1} · ${esc(partLbl(ex.part || ''))}</div>
+        <div class="head-btns"><button class="info-btn" data-info="${esc(sx.ex)}" aria-label="Opis ćwiczenia">i</button>
+        <button class="info-btn ss-add" data-ssadd="1" aria-label="Dodaj drugie ćwiczenie w superserii"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+        ${canMax(p) ? `<button class="info-btn mx-btn ${mx ? 'on' : ''}" data-max="1" aria-label="${mx ? 'Zwykłe serie' : 'Próba maksymalna'}">M</button>` : ''}</div></div>
         <div class="ex-name">${esc(ex.en)}</div>
-        <div class="ex-en">${esc(ex.pl || '')}</div>
-      </div><div class="head-btns"><button class="info-btn" data-info="${esc(sx.ex)}" aria-label="Opis ćwiczenia">i</button>
-        <button class="info-btn ss-add" data-ssadd="1" aria-label="Dodaj drugie ćwiczenie w superserii">+</button></div></div>`}
+        <div class="ex-en">${esc(ex.pl || '')}</div>`}
       ${targetBox}
       <div class="sets">
-        <div class="set-head ${hasW ? '' : 'nobw'}"><div></div><div>${split ? 'Powt. lewa / prawa' : repsHead(ex, p)}</div>${hasW ? `<div>${weightHead(ex, p)}</div>` : ''}</div>
+        <div class="set-head ${hasW ? '' : 'nobw'}"><div></div><div>${split && !mx ? 'Powt. lewa / prawa' : repsHead(ex, p)}</div>${hasW ? `<div>${weightHead(ex, p)}</div>` : ''}</div>
         ${draft.map((s, i) => `
           <div class="set-row ${hasW ? '' : 'nobw'}">
             <div class="set-no">${i + 1}</div>
-            ${split ? `<div class="split-reps">${['L', 'P'].map(sd => `<div class="stepper ${s[sd] !== t.r ? 'changed' : ''}"><span class="side">${sd}</span>
+            ${split && !mx ? `<div class="split-reps">${['L', 'P'].map(sd => `<div class="stepper ${s[sd] !== t.r ? 'changed' : ''}"><span class="side">${sd}</span>
               <button data-step="${sd}" data-i="${i}" data-d="-1" aria-label="Mniej">−</button>
               <input type="text" inputmode="numeric" data-field="${sd}" data-i="${i}" value="${s[sd]}">
-              <button data-step="${sd}" data-i="${i}" data-d="1" aria-label="Więcej">+</button></div>`).join('')}</div>` : `<div class="stepper ${s.r !== t.r ? 'changed' : ''}">
+              <button data-step="${sd}" data-i="${i}" data-d="1" aria-label="Więcej">+</button></div>`).join('')}</div>` : `<div class="stepper ${!mx && s.r !== t.r ? 'changed' : ''} ${s.r === null ? 'missing' : ''}">
               <button data-step="r" data-i="${i}" data-d="-1" aria-label="Mniej">−</button>
-              <input type="text" inputmode="numeric" data-field="r" data-i="${i}" value="${s.r}">${u ? `<span class="unit">${u}</span>` : ''}
+              <input type="text" inputmode="numeric" data-field="r" data-i="${i}" value="${s.r ?? ''}">${u ? `<span class="unit">${u}</span>` : ''}
               <button data-step="r" data-i="${i}" data-d="1" aria-label="Więcej">+</button></div>`}
-            ${hasW ? `<div class="stepper ${t.w !== null && s.w !== t.w ? 'changed' : ''} ${s.w === null ? 'missing' : ''}">
+            ${hasW ? `<div class="stepper ${!mx && t.w !== null && s.w !== t.w ? 'changed' : ''} ${s.w === null ? 'missing' : ''}">
               <button data-step="w" data-i="${i}" data-d="-1" aria-label="Mniej kg">−</button>
               <input type="text" inputmode="decimal" data-field="w" data-i="${i}" value="${s.w === null ? '' : fmtN(s.w)}" placeholder="kg">
               <button data-step="w" data-i="${i}" data-d="1" aria-label="Więcej kg">+</button></div>` : ''}
@@ -1583,15 +1614,15 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     let missing = false, asPlanned = true, allDone = true, anyNone = false;
     idxs.forEach(i => {
       const sx = w.exercises[i], p = pFor(sx.ex, wkKey), t = targetFor(sx.ex, wkKey), draft = draftFor(w, i);
-      const miss = usesWeight(p) && p.mode !== 'none' && draft.some(s => s.w === null || isNaN(s.w));
+      const miss = (usesWeight(p) && p.mode !== 'none' && draft.some(s => s.w === null || isNaN(s.w))) || draft.some(s => s.r === null);
       missing = missing || miss;
-      asPlanned = asPlanned && !miss && draft.length >= p.sets && draft.every(s => s.r === t.r && (!usesWeight(p) || s.w === t.w));
+      asPlanned = asPlanned && !sx.max && !miss && draft.length >= p.sets && draft.every(s => s.r === t.r && (!usesWeight(p) || s.w === t.w));
       allDone = allDone && sx.status === 'done';
       anyNone = anyNone || p.mode === 'none';
     });
     let label;
     if (allDone) label = 'Zapisz poprawki';
-    else if (missing) label = 'Wpisz ciężar';
+    else if (missing) label = idxs.some(i => w.exercises[i].max) ? 'Wpisz wynik' : 'Wpisz ciężar';
     else label = asPlanned && !anyNone ? 'Zgodnie z planem' : idxs.length > 1 ? 'Zapisz superserię' : 'Zapisz wynik';
     $('wkActions').innerHTML = `
       <button class="act-more" data-wk="more" aria-label="${idxs.length > 1 ? 'Opcje superserii' : 'Opcje ćwiczenia'}"><svg viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
@@ -1614,15 +1645,16 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       const wi = row.querySelector('input[data-field="w"]');
       if (wi) {
         const st = wi.closest('.stepper');
-        st.classList.toggle('changed', t.w !== null && draft[k].w !== t.w);
+        st.classList.toggle('changed', !sx.max && t.w !== null && draft[k].w !== t.w);
         st.classList.toggle('missing', draft[k].w === null);
         if (document.activeElement !== wi) wi.value = draft[k].w === null ? '' : fmtN(draft[k].w);
       }
       ['r', 'L', 'P'].forEach(f => {
         const inp = row.querySelector(`input[data-field="${f}"]`);
         if (!inp) return;
-        inp.closest('.stepper').classList.toggle('changed', draft[k][f] !== t.r);
-        if (document.activeElement !== inp) inp.value = draft[k][f];
+        inp.closest('.stepper').classList.toggle('changed', !sx.max && draft[k][f] !== t.r);
+        inp.closest('.stepper').classList.toggle('missing', draft[k][f] === null);
+        if (document.activeElement !== inp) inp.value = draft[k][f] ?? '';
       });
     });
     renderActions(w);
@@ -1632,6 +1664,14 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   $('wkMain').addEventListener('click', e => {
     const info = e.target.closest('[data-info]');
     if (info) { openDetails(info.dataset.info); return; }
+    if (e.target.closest('[data-max]')) {   // przełączenie: próba maksymalna / zwykłe serie
+      const w = W(), sx = w.exercises[w.current];
+      sx.max = !sx.max;
+      if (!sx.max) delete sx.max;
+      if (sx.status !== 'done') sx.draft = null;
+      saveData(); renderWorkout();
+      return;
+    }
     if (e.target.closest('[data-ssadd]')) {   // to ćwiczenie + następne wybrane = superseria
       const w = W(), id = 'ss-' + Date.now().toString(36);
       w.exercises[w.current].ss = id;
@@ -1677,8 +1717,9 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (!inp) return;
     const field = inp.dataset.field;
     const raw = inp.value.replace(',', '.').trim();
-    let v = raw === '' ? (field === 'w' ? null : 0) : Number(raw);
-    if (field === 'r' || field === 'L' || field === 'P') v = isNaN(v) ? 0 : Math.round(v);
+    const sxm = W().exercises[xOf(inp, W())];
+    let v = raw === '' ? (field === 'w' || (sxm && sxm.max) ? null : 0) : Number(raw);
+    if ((field === 'r' || field === 'L' || field === 'P') && v !== null) v = isNaN(v) ? 0 : Math.round(v);
     if (field === 'w' && v !== null && isNaN(v)) return;
     updateDraft(+inp.dataset.i, field, v, xOf(inp, W()));
   });
@@ -1688,7 +1729,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const w = W(); if (!w || w.current < 0) return;
     const draft = draftFor(w, xOf(e.target, w));
     const i = +e.target.dataset.i, f = e.target.dataset.field;
-    if (draft[i]) e.target.value = f === 'w' ? (draft[i].w === null ? '' : fmtN(draft[i].w)) : draft[i][f];
+    if (draft[i]) e.target.value = f === 'w' ? (draft[i].w === null ? '' : fmtN(draft[i].w)) : (draft[i][f] ?? '');
   });
 
   function nextPending(w, from) {
@@ -2462,7 +2503,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // Statystyki: miesiąc, wybrane miesiące albo całość
   // =====================================================================
   const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
-  const statsSt = { mode: 'month', ym: null, sel: [], from: null, to: null, bars: 'week' };
+  const statsSt = { mode: 'month', ym: null, sel: [], from: null, to: null, bars: 'week', part: 'all' };
   const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = y * 12 + m - 1 + n; return `${Math.floor(t / 12)}-${pad(t % 12 + 1)}`; };
   const ymLbl = ym => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
   const ymDays = ym => { const [y, m] = ym.split('-').map(Number); const n = new Date(y, m, 0).getDate(); return ym === todayKey.slice(0, 7) ? +todayKey.slice(8) : n; };
@@ -2575,7 +2616,8 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const sets = {}; let totalSets = 0;
     S.tr.forEach(k => data.workouts[k].exercises.filter(e => e.status === 'done').forEach(e => {
       const ex = getEx(e.ex); if (['Mobilność', 'Cardio'].includes(ex.role)) return;
-      const n = setsOf(e).length; if (!n) return;
+      const m = e.max ? maxSet(e) : null;
+      const n = (m ? setsOf(e).filter(s => s.w >= m.w * 0.85) : setsOf(e)).length; if (!n) return;
       const p = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
       sets[p] = (sets[p] || 0) + n; totalSets += n;
     }));
@@ -2592,39 +2634,60 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       </div><div class="st-foot"><span>Razem: ${totalSets}</span>${wk ? '<span class="st-key"><i></i>10–20</span>' : ''}</div></div>`;
 
     // progres: rekordy, podniesione ciężary, ćwiczenia główne
-    const byEx = {};
+    const byEx = {}, maxEx = {};
     sortedKeys().filter(k => counts(k)).forEach(k => data.workouts[k].exercises.forEach(e => {
       if (e.status !== 'done' || !setsOf(e).length) return;
+      if (e.max) { const m = maxSet(e); if (m) (maxEx[e.ex] = maxEx[e.ex] || []).push({ k, m }); return; }
       (byEx[e.ex] = byEx[e.ex] || []).push({ k, e });
     }));
-    const recs = [], raised = [], mains = [];
+    const drops = new Set(), raised = [], rowsEx = [];
+    // poziom treningu: ciężar roboczy i najsłabsza seria na nim (przy pomocy maszyny mniej = lepiej)
+    const lvl = (e, assist) => { const w = workW(e) || 0, r = Math.min(...setsOf(e).filter(s => (s.w || 0) === w).map(s => s.r)); return assist ? -w * 100 + r : scoreOf({ w, r }); };
     let tracked = 0;
     Object.entries(byEx).forEach(([id, list]) => {
       const ins = list.filter(x => inR(x.k)); if (!ins.length) return;
-      const p = P(id); if (p.mode === 'none' || p.mode === 'assist') return;
-      tracked++;
+      const p = P(id); if (p.mode === 'none') return;
       const before = list.filter(x => x.k < first);
-      const best = arr => arr.flatMap(x => setsOf(x.e).map(s => ({ s, e: x.e }))).reduce((b, c) => !b || scoreOf(c.s) > scoreOf(b.s) ? c : b, null);
-      const bIn = best(ins), bPrev = best(before);
-      if (bPrev && scoreOf(bIn.s) > scoreOf(bPrev.s) + 1e-9) recs.push({ id, now: sessTxt(bIn.e, bIn.s.w), prev: sessTxt(bPrev.e, bPrev.s.w) });
+      const ref = ins.length > 1 ? ins[0] : before[before.length - 1], last = ins[ins.length - 1];
+      if (ref && lvl(last.e, p.mode === 'assist') < lvl(ref.e, p.mode === 'assist') - 1e-9) drops.add(id);
       if (p.mode === 'weight') {
+        tracked++;
         const ref = before.length ? before[before.length - 1] : ins[0], last = ins[ins.length - 1];
         if (ref !== last && workW(last.e) > workW(ref.e)) raised.push(id);
       }
-      if (getEx(id).role === 'Główne') mains.push({ id, n: ins.length, a: sessTxt(ins[0].e, workW(ins[0].e)), b: sessTxt(ins[ins.length - 1].e, workW(ins[ins.length - 1].e)), rec: recs.some(r => r.id === id) });
+      const ex = getEx(id), part = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
+      rowsEx.push({ id, part, main: ex.role === 'Główne', n: ins.length, a: ins.length > 1 ? sessTxt(ins[0].e, workW(ins[0].e)) : '', b: sessTxt(ins[ins.length - 1].e, workW(ins[ins.length - 1].e)) });
     });
-    mains.sort((a, b) => b.n - a.n);
-    const shown = new Set(mains.slice(0, 6).map(m => m.id)), recRest = recs.filter(r => !shown.has(r.id));
+    const pOrd = BAR_PARTS.concat(['Inne']);
+    rowsEx.sort((x, y) => pOrd.indexOf(x.part) - pOrd.indexOf(y.part) || (y.main - x.main) || y.n - x.n);
+    const maxParts = Object.keys(maxEx).filter(id => maxEx[id].some(x => inR(x.k))).map(id => { const ex = getEx(id); return BAR_PARTS.includes(ex.part) ? ex.part : 'Inne'; });
+    const partsHere = pOrd.filter(p => rowsEx.some(r => r.part === p) || maxParts.includes(p));
+    if (statsSt.part !== 'all' && !partsHere.includes(statsSt.part)) statsSt.part = 'all';
+    const shownRows = statsSt.part === 'all' ? rowsEx : rowsEx.filter(r => r.part === statsSt.part);
     let rowN = 0;   // tabela: nazwa | było | → | jest; stuknięcie w wiersz otwiera historię ćwiczenia
-    const exRow = (id, a, b, rec) => { const r = rowN++;
-      const at = `data-srow="${r}" data-sex="${esc(id)}"`;
-      return `<div class="st-tn" ${at}>${esc(getEx(id).en)}</div><div class="st-ta" ${at}>${a || ''}</div><div class="st-tr" ${at}>${a ? '→' : ''}</div><div class="st-tb ${rec ? 'rec' : ''}" ${at}><b>${b}</b></div>`; };
+    const exRow = r => { const n = rowN++, at = `data-srow="${n}" data-sex="${esc(r.id)}"`, dn = drops.has(r.id);
+      return `<div class="st-tn" ${at}>${esc(getEx(r.id).en)}</div><div class="st-ta" ${at}>${r.a}</div><div class="st-tr" ${at}>${r.a ? '→' : ''}</div><div class="st-tb ${dn ? 'drop' : ''}" ${at}><b>${r.b}</b></div>`; };
+    // maxy: ostatni max w okresie i poprzedni max przed nim
+    let maxDrop = false;
+    const mBetter = (a, b) => a.w > b.w || (a.w === b.w && a.r > b.r);
+    const mrows = Object.entries(maxEx).map(([id, l]) => {
+      const ins = l.filter(x => inR(x.k)); if (!ins.length) return null;
+      const ex = getEx(id), part = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
+      if (statsSt.part !== 'all' && statsSt.part !== part) return null;
+      const last = ins[ins.length - 1], prev = l.filter(x => x.k < last.k).reduce((b, x) => !b || mBetter(x.m, b.m) ? x : b, null);
+      const dn = !!prev && mBetter(prev.m, last.m); if (dn) maxDrop = true;
+      return { id, part, a: prev ? setTxt(prev.m) : '', b: setTxt(last.m), dn };
+    }).filter(Boolean).sort((x, y) => pOrd.indexOf(x.part) - pOrd.indexOf(y.part));
+    const maxRows = mrows.length ? `<div class="st-sh">Maxy</div>${mrows.map(r => { const n = rowN++, at = `data-srow="${n}" data-sex="${esc(r.id)}"`;
+      return `<div class="st-tn" ${at}>${esc(getEx(r.id).en)}</div><div class="st-ta" ${at}>${r.a}</div><div class="st-tr" ${at}>${r.a ? '→' : ''}</div><div class="st-tb ${r.dn ? 'drop' : ''}" ${at}><b>${r.b}</b></div>`; }).join('')}` : '';
+    const tbody = statsSt.part === 'all'
+      ? partsHere.map(p => `<div class="st-sh">${partLbl(p)}</div>${rowsEx.filter(r => r.part === p).map(exRow).join('')}`).join('')
+      : shownRows.map(exRow).join('');
     const prog = `<div class="st-card"><h3>Progres</h3>
-      <div class="st-row"><span>Podniesiony ciężar</span><b>${raised.length} z ${tracked} ${pl3(tracked, 'ćwiczenia', 'ćwiczeń', 'ćwiczeń')}</b></div>
-      <div class="st-tab">
-      ${mains.length ? `<div class="st-sh">Ćwiczenia główne</div>${mains.slice(0, 6).map(m => exRow(m.id, m.n > 1 ? m.a : '', m.b, m.rec)).join('')}` : ''}
-      ${recRest.length || !mains.length ? `<div class="st-sh">${mains.length ? 'Pozostałe rekordy' : 'Rekordy'}</div>` : ''}${recRest.length ? recRest.map(r => exRow(r.id, r.prev, r.now, true)).join('') : mains.length ? '' : '<div class="st-empty">–</div>'}
-      </div>${recs.length ? '<div class="st-foot"><span></span><span class="st-key"><i class="rec"></i>rekord</span></div>' : ''}</div>`;
+      ${tracked ? `<div class="st-row"><span>Podniesiony ciężar</span><b>${raised.length} z ${tracked} ${pl3(tracked, 'ćwiczenia', 'ćwiczeń', 'ćwiczeń')}</b></div>` : ''}
+      ${partsHere.length > 1 ? `<div class="st-pchips"><button class="st-chip sm ${statsSt.part === 'all' ? 'on' : ''}" data-spart="all">Wszystkie</button>${partsHere.map(p => `<button class="st-chip sm ${statsSt.part === p ? 'on' : ''}" data-spart="${p}">${partLbl(p)}</button>`).join('')}</div>` : ''}
+      <div class="st-tab">${tbody || (maxRows ? '' : '<div class="st-empty">–</div>')}${maxRows}</div>
+      ${shownRows.some(r => drops.has(r.id)) || maxDrop ? '<div class="st-foot"><span></span><span class="st-key"><i class="drop"></i>spadek</span></div>' : ''}</div>`;
 
     // siłownie
     const ch = {};
@@ -2636,6 +2699,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   $('statsContent').addEventListener('click', e => {
     const m = e.target.closest('[data-sm]'); if (m) { statsSt.mode = m.dataset.sm; renderStats(); return; }
     const sb = e.target.closest('[data-sb]'); if (sb) { statsSt.bars = sb.dataset.sb; renderStats(); return; }
+    const sp = e.target.closest('[data-spart]'); if (sp) { statsSt.part = sp.dataset.spart; const y0 = $('statsContent').scrollTop; renderStats(); $('statsContent').scrollTop = y0; return; }
     const y = e.target.closest('[data-sym]'); if (y) { statsSt.ym = ymAdd(statsSt.ym, +y.dataset.sym); renderStats(); return; }
     const c = e.target.closest('[data-ssel]');
     if (c) { const v = c.dataset.ssel, a = statsSt.sel, i = a.indexOf(v); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(v); renderStats(); return; }
@@ -2648,19 +2712,21 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const ex = getEx(id), p = P(id), uw = usesWeight(p);
     const list = sortedKeys().filter(counts).flatMap(k => data.workouts[k].exercises.filter(e => e.ex === id && e.status === 'done' && setsOf(e).length).map(e => ({ k, e })));
     if (!list.length) return;
-    const pts = list.map(({ k, e }) => { const w = workW(e) || 0, ss = setsOf(e).filter(s => (s.w || 0) === w);
-      return { k, x: dayNum(k), y: uw ? w : Math.min(...ss.map(s => s.r)), t: sessTxt(e, w) }; });
+    const pts = list.filter(x => !x.e.max).map(({ k, e }) => { const w = workW(e) || 0, ss = setsOf(e).filter(s => (s.w || 0) === w);
+      return { k, x: dayNum(k), y: uw ? w : Math.min(...ss.map(s => s.r)), t: resultsText(ex, p, setsOf(e)) }; });
+    const mpts = list.filter(x => x.e.max && maxSet(x.e)).map(({ k, e }) => { const m = maxSet(e); return { k, x: dayNum(k), y: m.w, t: 'max ' + setTxt(m), mx: true }; });
+    const all = pts.concat(mpts).sort((a, b) => a.x - b.x);
     const unit = uw ? (p.mode === 'assist' ? 'kg pomocy' : 'kg') : unitWord(p);
     const dm = k => { const [y, m, d] = k.split('-'); return `${d}.${m}`; };
     const rows = list.slice().reverse().map(({ k, e }) => { const [y, m, d] = k.split('-'), g = gymName(data.workouts[k].gym);
-      return `<div class="eh-row"><div class="eh-d">${d}.${m}.${y}${g ? `<span>${esc(g)}</span>` : ''}</div><div class="eh-r"><b>${sessTxt(e, workW(e))}</b><span>${resultsText(ex, p, setsOf(e))}</span></div></div>`; }).join('');
+      return `<div class="eh-row"><div class="eh-d">${d}.${m}.${y}${e.max ? '<i class="eh-max">max</i>' : ''}${g ? `<span>${esc(g)}</span>` : ''}</div><div class="eh-r">${resultsText(ex, p, setsOf(e))}</div></div>`; }).join('');
     openSheet(`<h2>${esc(ex.en)}</h2>${ex.pl ? `<div class="sub">${esc(ex.pl)}</div>` : ''}
-      ${pts.length > 1 ? `<div class="eh-chart" id="ehChart"></div>` : ''}
+      ${all.length > 1 ? `<div class="eh-chart" id="ehChart"></div>` : ''}
       <div class="eh-list">${rows}</div>`, () => {});
-    if (pts.length < 2) return;
+    if (all.length < 2) return;
     const box = $('ehChart'), W = box.clientWidth || 340, H = 190, L = 40, R = 12, T = 14, B = 26;
-    const x0 = pts[0].x, x1 = pts[pts.length - 1].x;
-    let lo = Math.min(...pts.map(q => q.y)), hi = Math.max(...pts.map(q => q.y));
+    const x0 = all[0].x, x1 = all[all.length - 1].x;
+    let lo = Math.min(...all.map(q => q.y)), hi = Math.max(...all.map(q => q.y));
     if (hi === lo) { lo -= 1; hi += 1; }
     const step = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100].find(v => (hi - lo) / v <= 4) || 100;
     lo = Math.max(0, Math.floor(lo / step) * step); hi = Math.ceil(hi / step) * step; if (hi === lo) hi += step;
@@ -2669,19 +2735,21 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const path = pts.map((q, i) => `${i ? 'L' : 'M'}${X(q.x).toFixed(1)},${Y(q.y).toFixed(1)}`).join('');
     box.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres: ${esc(ex.en)}">
       ${ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="eh-grid"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" class="eh-ax">${fmtN(v)}</text>`).join('')}
-      <text x="${L}" y="${H - 6}" class="eh-ax">${dm(pts[0].k)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" class="eh-ax">${dm(pts[pts.length - 1].k)}</text>
-      <path d="${path}" class="eh-line"/>
+      <text x="${L}" y="${H - 6}" class="eh-ax">${dm(all[0].k)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end" class="eh-ax">${dm(all[all.length - 1].k)}</text>
+      ${pts.length > 1 ? `<path d="${path}" class="eh-line"/>` : ''}
       ${pts.map(q => `<circle cx="${X(q.x)}" cy="${Y(q.y)}" r="4" class="eh-dot"/>`).join('')}
+      ${mpts.map(q => `<rect x="${X(q.x) - 5}" y="${Y(q.y) - 5}" width="10" height="10" transform="rotate(45 ${X(q.x)} ${Y(q.y)})" class="eh-mx"/>`).join('')}
       <line class="eh-cross" y1="${T}" y2="${H - B}" x1="-10" x2="-10"/><circle class="eh-hot" r="6" cx="-10" cy="-10"/>
-      </svg><div class="eh-unit">${unit}</div><div class="eh-tip" hidden></div>`;
+      </svg><div class="eh-unit">${unit}</div><div class="eh-tip" hidden></div>
+      ${mpts.length ? `<div class="eh-leg"><span><i class="l"></i>ciężar roboczy</span><span><i class="d"></i>max</span></div>` : ''}`;
     const svg = box.querySelector('svg'), tip = box.querySelector('.eh-tip'), cross = box.querySelector('.eh-cross'), hot = box.querySelector('.eh-hot');
     const show = ev => {
       const r = svg.getBoundingClientRect(), mx = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left;
-      const q = pts.reduce((b, c) => Math.abs(X(c.x) - mx) < Math.abs(X(b.x) - mx) ? c : b);
+      const q = all.reduce((b, c) => Math.abs(X(c.x) - mx) < Math.abs(X(b.x) - mx) ? c : b);
       const cx = X(q.x), cy = Y(q.y);
       cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); hot.setAttribute('cx', cx); hot.setAttribute('cy', cy);
       const [y, m, d] = q.k.split('-');
-      tip.innerHTML = `<span>${d}.${m}.${y}</span><b>${q.t}</b>`; tip.hidden = false;
+      tip.innerHTML = `<span>${d}.${m}.${y}</span><b>${q.t}</b>`; tip.hidden = false; box.classList.add('on');
       const tw = tip.offsetWidth; tip.style.left = Math.min(Math.max(cx - tw / 2, 0), W - tw) + 'px'; tip.style.top = Math.max(cy - 52, 0) + 'px';
     };
     ['pointerdown', 'pointermove'].forEach(t => svg.addEventListener(t, show));
@@ -2759,7 +2827,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     return w.exercises.filter(sx => sx.status === 'done' && sx.results && sx.results.length).map((sx, i) => {
       const ex = getEx(sx.ex), p = pFor(sx.ex, key), t = targetFor(sx.ex, key);
       return [key, gn, i + 1, ex.en, ex.pl || '', partLbl(ex.part || ''), resultsText(ex, p, sx.results), sx.results.length,
-        p.mode === 'none' ? '' : targetText(ex, p, t), metTargetAt(key, sx)];
+        sx.max ? 'max' : p.mode === 'none' ? '' : targetText(ex, p, t), sx.max ? '' : metTargetAt(key, sx)];
     });
   }
   function sheetTargets() {
