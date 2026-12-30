@@ -719,6 +719,54 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .gym-add1{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:14px}
 .gym-add1 .px-search{margin:0}
 .gym-add1 .btn{padding:0 22px;height:auto;align-self:stretch}
+
+.st-seg{margin-bottom:12px}
+.st-month{display:flex;align-items:center;margin:0 -6px 12px}
+.st-month .icon-btn:disabled{opacity:.3}
+.st-mname{flex:1;text-align:center;font-family:'Cyfry','Bitter',serif;font-weight:700;font-size:20px;text-transform:capitalize}
+.st-range{text-align:center;font-family:'Cyfry','Bitter',serif;font-weight:700;font-size:17px;margin:2px 0 14px}
+.st-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.st-chip{height:32px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--frame);font-weight:600;font-size:14px;color:var(--muted);font-family:'Cyfry','Fira Sans',sans-serif}
+.st-chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.st-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.st-tile{background:#fff;border:1px solid var(--frame);border-radius:3px;padding:12px 14px 11px}
+.st-v{font-family:'Cyfry','Bitter',serif;font-weight:700;font-size:30px;line-height:1;display:flex;align-items:baseline;gap:6px}
+.st-d{font-size:14px;font-weight:600;font-family:'Cyfry','Fira Sans',sans-serif}
+.st-d.up{color:var(--ok)}.st-d.down{color:var(--danger)}
+.st-l{font-size:13px;color:var(--muted);margin-top:5px}
+.st-sub{font-size:12.5px;color:var(--text);margin-top:2px;font-family:'Cyfry','Fira Sans',sans-serif}
+.st-line{font-size:13.5px;color:var(--muted);margin:10px 4px 14px}
+.st-line b{color:var(--text);font-family:'Cyfry','Fira Sans',sans-serif}
+.st-card{background:#fff;border:1px solid var(--frame);border-radius:3px;padding:13px 14px 12px;margin-bottom:12px}
+.st-card h3{font-family:'Bitter',serif;font-size:16px;font-weight:700;margin:0 0 10px}
+.st-h-sub{font-family:'Fira Sans',sans-serif;font-weight:400;font-size:13px;color:var(--muted);margin-left:4px}
+.st-row{display:flex;justify-content:space-between;gap:12px;font-size:14.5px;padding:5px 0}
+.st-row span{color:var(--muted)}
+.st-row b{font-family:'Cyfry','Fira Sans',sans-serif;font-weight:600;text-align:right}
+.st-bars{display:grid;gap:7px}
+.st-bar{display:grid;grid-template-columns:72px 1fr 34px;align-items:center;gap:8px;font-size:13.5px}
+.st-bl{color:var(--text)}
+.st-track{position:relative;height:14px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.st-band{position:absolute;top:0;bottom:0;left:var(--b1);width:calc(var(--b2) - var(--b1));background:rgba(46,107,69,.13);border-left:1px dashed rgba(46,107,69,.45);border-right:1px dashed rgba(46,107,69,.45)}
+.st-track b{position:absolute;left:0;top:3px;bottom:3px;background:var(--accent);border-radius:0 2px 2px 0}
+.st-track b.low{background:var(--warn)}
+.st-bv{text-align:right;font-family:'Cyfry','Fira Sans',sans-serif;font-weight:600}
+.st-foot{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:10px;font-family:'Cyfry','Fira Sans',sans-serif}
+.st-key{display:flex;align-items:center;gap:5px}
+.st-key i{width:16px;height:10px;background:rgba(46,107,69,.13);border-left:1px dashed rgba(46,107,69,.45);border-right:1px dashed rgba(46,107,69,.45)}
+.st-sh{font-size:13px;color:var(--muted);margin:12px 0 2px}
+.st-ex{display:flex;width:100%;justify-content:space-between;align-items:baseline;gap:10px;padding:7px 0;border-top:1px solid var(--surface-2);text-align:left;font-size:14.5px}
+.st-sh + .st-ex{border-top:0}
+.st-exn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-exv{white-space:nowrap;font-family:'Cyfry','Fira Sans',sans-serif;color:var(--muted)}
+.st-exv b{color:var(--text);font-weight:600}
+.st-exv s{text-decoration-color:var(--muted)}
+.st-rec{font-style:normal;font-family:'Fira Sans',sans-serif;font-size:11.5px;font-weight:600;color:#8a6a12;background:#F4E7BF;border-radius:2px;padding:1px 5px;margin-right:8px;vertical-align:1px}
+.st-empty{color:var(--muted);font-size:14px;padding:4px 0}
+.st-gyms{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14.5px}
+.st-gyms b{font-family:'Cyfry','Fira Sans',sans-serif;font-weight:600;margin-left:3px}
+.st-wrap{white-space:normal}
+.pr-card.flash{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -785,6 +833,15 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     <div class="page-title">Arkusz i kopia</div>
   </header>
   <div class="scroll" id="gsheetContent"></div>
+</div>
+
+<!-- Statystyki -->
+<div class="view" id="viewStats">
+  <header class="topbar">
+    <button class="icon-btn" data-back aria-label="Wstecz"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="page-title">Statystyki</div>
+  </header>
+  <div class="scroll" id="statsContent"></div>
 </div>
 
 <!-- Progres -->
@@ -872,6 +929,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     { label: 'Ćwiczenia', view: 'library', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
     { label: 'Siłownie', view: 'gyms', icon: '<path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/>' },
     { label: 'Progres', view: 'progress', icon: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>' },
+    { label: 'Statystyki', view: 'stats', icon: '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>' },
     { label: 'Arkusz i kopia', view: 'sheet', icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>' },
   ];
 
@@ -1218,6 +1276,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (touchX === null) return;
     const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY;
     if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) changeMonth(dx < 0 ? 1 : -1);
+    else if (dy < -70 && Math.abs(dy) > Math.abs(dx) * 1.5) openView('stats', `${viewYear}-${pad(viewMonth + 1)}`);
     touchX = null;
   });
 
@@ -2358,6 +2417,180 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   $('progressContent').addEventListener('focusin', e => { if (e.target.matches('[data-prf]')) setTimeout(() => e.target.select(), 0); });
 
   // =====================================================================
+  // Statystyki: miesiąc, wybrane miesiące albo całość
+  // =====================================================================
+  const MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+  const statsSt = { mode: 'month', ym: null, sel: [] };
+  const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = y * 12 + m - 1 + n; return `${Math.floor(t / 12)}-${pad(t % 12 + 1)}`; };
+  const ymLbl = ym => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1]} ${y}`; };
+  const ymDays = ym => { const [y, m] = ym.split('-').map(Number); const n = new Date(y, m, 0).getDate(); return ym === todayKey.slice(0, 7) ? +todayKey.slice(8) : n; };
+  function statsMonths() {
+    const ks = sortedKeys().filter(counts).concat(Object.keys(data.acts).filter(k => data.acts[k].length)).sort();
+    const cur = todayKey.slice(0, 7);
+    let m = ks.length && ks[0].slice(0, 7) < cur ? ks[0].slice(0, 7) : cur;
+    const out = [];
+    while (m <= cur) { out.push(m); m = ymAdd(m, 1); }
+    return out;
+  }
+  const pl3 = (n, a, b, c) => n === 1 ? a : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? b : c;
+  const setTxt = s => s ? (s.w ? `${fmtN(s.r)}×${fmtN(s.w)}` : `${fmtN(s.r)}`) : '–';
+  const setsOf = e => (e.results || []).filter(r => r && r.r > 0);
+  const scoreOf = s => s.w > 0 ? s.w * (1 + s.r / 30) : s.r;
+  function topSet(e) { return setsOf(e).reduce((b, s) => !b || s.w > b.w || (s.w === b.w && s.r > b.r) ? s : b, null); }
+  function workW(e) {   // ciężar roboczy: najcięższy, na którym zrobiona co najmniej połowa serii
+    const ss = setsOf(e); if (!ss.length) return null;
+    const ws = [...new Set(ss.map(s => s.w || 0))].sort((a, b) => b - a);
+    return ws.find(w => ss.filter(s => (s.w || 0) === w).length * 2 >= ss.length) ?? ws[ws.length - 1];
+  }
+  function planLog() {   // dla każdego zaliczonego dnia: który trening planu, czy zaliczony, co pominięte
+    const plan = activePlan(), out = {};
+    if (!plan || !plan.sessions.length) return out;
+    const L = plan.sessions.length, ov = data.planOv[plan.id];
+    let pos = 0, ovDone = !ov;
+    sortedKeys().filter(k => k >= plan.start && counts(k)).forEach(k => {
+      if (!ovDone && k > ov.after) { pos = ov.pos; ovDone = true; }
+      const sess = plan.sessions[pos % L], c = coverage(data.workouts[k]);
+      const missed = sess.filter(p => c.parts[p] !== 'done');
+      const adv = sess.length - missed.length >= need(sess);
+      out[k] = { pos: pos % L, adv, missed, cycle: adv && pos % L === L - 1 };
+      if (adv) pos = (pos + 1) % L;
+    });
+    return out;
+  }
+  function statsCalc(inR, days) {
+    const tr = sortedKeys().filter(k => inR(k) && counts(k));
+    const actK = Object.keys(data.acts).filter(k => inR(k) && data.acts[k].length);
+    const acts = actK.reduce((a, k) => a + data.acts[k].length, 0);
+    const actMin = actK.reduce((a, k) => a + data.acts[k].reduce((b, x) => b + (x.min || 0), 0), 0);
+    const active = new Set(tr.concat(actK)).size;
+    const weeks = Math.max(1, days) / 7;
+    let gap = 0;
+    tr.forEach((k, i) => { if (i) gap = Math.max(gap, dayNum(k) - dayNum(tr[i - 1]) - 1); });
+    return { tr, acts, actMin, active, perWeek: tr.length / weeks, gap, weeks };
+  }
+  function renderStats() {
+    const months = statsMonths(), cur = todayKey.slice(0, 7);
+    if (!statsSt.ym || !months.includes(statsSt.ym)) statsSt.ym = months.includes(statsSt.ym) ? statsSt.ym : (statsSt.ym > cur ? cur : months[0]);
+    statsSt.sel = statsSt.sel.filter(m => months.includes(m));
+    if (!statsSt.sel.length) statsSt.sel = [statsSt.ym];
+    const mode = statsSt.mode;
+    const inSet = mode === 'month' ? [statsSt.ym] : mode === 'sel' ? statsSt.sel : months;
+    const inR = k => k <= todayKey && inSet.includes(k.slice(0, 7));
+    const days = inSet.reduce((a, m) => a + ymDays(m), 0);
+    const first = inSet.slice().sort()[0] + '-01';
+    const S = statsCalc(inR, days);
+    // poprzedni miesiąc do porównania
+    const prevYm = ymAdd(statsSt.ym, -1);
+    const P0 = mode === 'month' && months.includes(prevYm) ? statsCalc(k => k.slice(0, 7) === prevYm, ymDays(prevYm)) : null;
+    const delta = (a, b, dec) => { if (!P0) return ''; const d = dec ? Math.round((a - b) * 10) / 10 : a - b; return d ? `<span class="st-d ${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : '−'}${fmtN(Math.abs(d))}</span>` : ''; };
+
+    const head = `<div class="seg st-seg"><button class="${mode === 'month' ? 'on' : ''}" data-sm="month">Miesiąc</button><button class="${mode === 'sel' ? 'on' : ''}" data-sm="sel">Wybrane</button><button class="${mode === 'all' ? 'on' : ''}" data-sm="all">Całość</button></div>
+      ${mode === 'month' ? `<div class="st-month"><button class="icon-btn" data-sym="-1" ${statsSt.ym <= months[0] ? 'disabled' : ''} aria-label="Poprzedni miesiąc"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="st-mname">${ymLbl(statsSt.ym)}</div>
+        <button class="icon-btn" data-sym="1" ${statsSt.ym >= cur ? 'disabled' : ''} aria-label="Następny miesiąc"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>`
+      : mode === 'sel' ? `<div class="st-chips">${months.slice().reverse().map(m => { const [y, mm] = m.split('-').map(Number);
+          return `<button class="st-chip ${statsSt.sel.includes(m) ? 'on' : ''}" data-ssel="${m}">${MONTHS_SHORT[mm - 1]} ${y}</button>`; }).join('')}</div>`
+      : `<div class="st-range">${(ymLbl(months[0]) + (months.length > 1 ? ' – ' + ymLbl(cur) : '')).replace(/^./, c => c.toUpperCase())}</div>`}`;
+
+    if (!S.tr.length && !S.acts) { $('statsContent').innerHTML = head + '<p class="section-note">Brak treningów</p>'; return; }
+
+    const tile = (v, lbl, d, sub) => `<div class="st-tile"><div class="st-v">${v}${d || ''}</div><div class="st-l">${lbl}</div>${sub ? `<div class="st-sub">${sub}</div>` : ''}</div>`;
+    const kpi = `<div class="st-tiles">
+      ${tile(S.tr.length, pl3(S.tr.length, 'trening', 'treningi', 'treningów'), delta(S.tr.length, P0 && P0.tr.length))}
+      ${tile(S.acts, pl3(S.acts, 'inna aktywność', 'inne aktywności', 'innych aktywności'), delta(S.acts, P0 && P0.acts), S.actMin ? `${S.actMin} min` : '')}
+      ${tile(S.active, pl3(S.active, 'dzień aktywny', 'dni aktywne', 'dni aktywnych'), delta(S.active, P0 && P0.active))}
+      ${tile(fmtN(Math.round(S.perWeek * 10) / 10), 'średnio na tydzień', delta(S.perWeek, P0 && P0.perWeek, true))}</div>
+      ${S.tr.length > 1 ? `<div class="st-line">Najdłuższa przerwa: <b>${S.gap} ${pl3(S.gap, 'dzień', 'dni', 'dni')}</b></div>` : ''}`;
+
+    // plan
+    const log = planLog(), pl = S.tr.filter(k => log[k]);
+    let planHtml = '';
+    if (pl.length) {
+      const adv = pl.filter(k => log[k].adv).length, cyc = pl.filter(k => log[k].cycle).length, plan = activePlan();
+      const miss = {};
+      pl.forEach(k => log[k].missed.forEach(p => miss[p] = (miss[p] || 0) + 1));
+      const missTxt = Object.entries(miss).sort((a, b) => b[1] - a[1]).map(([p, n]) => `${partLbl(p).toLowerCase()} ${n}`).join(' · ');
+      planHtml = `<div class="st-card"><h3>Plan</h3>
+        <div class="st-row"><span>Zaliczone treningi</span><b>${adv}${pl.length > adv ? ` z ${pl.length}` : ''}</b></div>
+        <div class="st-row"><span>Pełne cykle</span><b>${cyc}</b></div>
+        <div class="st-row"><span>Pominięte partie</span><b class="st-wrap">${missTxt || '–'}</b></div></div>`;
+    }
+
+    // serie na partię tygodniowo
+    const BAR_PARTS = ['Klatka', 'Plecy', 'Barki', 'Biceps', 'Triceps', 'Core', 'Nogi', 'Pośladki', 'Łydki'];
+    const sets = {}; let totalSets = 0;
+    S.tr.forEach(k => data.workouts[k].exercises.filter(e => e.status === 'done').forEach(e => {
+      const ex = getEx(e.ex); if (['Mobilność', 'Cardio'].includes(ex.role)) return;
+      const n = setsOf(e).length; if (!n) return;
+      const p = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
+      sets[p] = (sets[p] || 0) + n; totalSets += n;
+    }));
+    const rows = BAR_PARTS.concat(sets.Inne ? ['Inne'] : []);
+    const pw = p => (sets[p] || 0) / S.weeks;
+    const max = Math.max(24, ...rows.map(pw));
+    const pct = v => (v / max * 100).toFixed(1) + '%';
+    const bars = `<div class="st-card"><h3>Serie na partię <span class="st-h-sub">tygodniowo</span></h3>
+      <div class="st-bars" style="--b1:${pct(10)};--b2:${pct(20)}">
+      ${rows.map(p => { const v = pw(p);
+        return `<div class="st-bar"><div class="st-bl">${partLbl(p)}</div><div class="st-track"><i class="st-band"></i><b class="${v < 10 ? 'low' : ''}" style="width:${pct(v)}"></b></div><div class="st-bv">${fmtN(Math.round(v * 10) / 10)}</div></div>`; }).join('')}
+      </div><div class="st-foot"><span>Serie robocze: ${totalSets}</span><span class="st-key"><i></i>10–20</span></div></div>`;
+
+    // progres: rekordy, podniesione ciężary, ćwiczenia główne
+    const byEx = {};
+    sortedKeys().filter(k => counts(k)).forEach(k => data.workouts[k].exercises.forEach(e => {
+      if (e.status !== 'done' || !setsOf(e).length) return;
+      (byEx[e.ex] = byEx[e.ex] || []).push({ k, e });
+    }));
+    const recs = [], raised = [], mains = [];
+    let tracked = 0;
+    Object.entries(byEx).forEach(([id, list]) => {
+      const ins = list.filter(x => inR(x.k)); if (!ins.length) return;
+      const p = P(id); if (p.mode === 'none' || p.mode === 'assist') return;
+      tracked++;
+      const before = list.filter(x => x.k < first);
+      const best = arr => arr.flatMap(x => setsOf(x.e)).reduce((b, s) => !b || scoreOf(s) > scoreOf(b) ? s : b, null);
+      const bIn = best(ins), bPrev = best(before);
+      if (bPrev && scoreOf(bIn) > scoreOf(bPrev) + 1e-9) recs.push({ id, now: bIn, prev: bPrev });
+      if (p.mode === 'weight') {
+        const ref = before.length ? before[before.length - 1] : ins[0], last = ins[ins.length - 1];
+        if (ref !== last && workW(last.e) > workW(ref.e)) raised.push(id);
+      }
+      if (getEx(id).role === 'Główne') mains.push({ id, n: ins.length, a: topSet(ins[0].e), b: topSet(ins[ins.length - 1].e), rec: recs.some(r => r.id === id) });
+    });
+    mains.sort((a, b) => b.n - a.n);
+    const shown = new Set(mains.slice(0, 6).map(m => m.id)), recRest = recs.filter(r => !shown.has(r.id));
+    const exRow = (id, right) => `<button class="st-ex" data-sex="${esc(id)}"><span class="st-exn">${esc(getEx(id).en)}</span><span class="st-exv">${right}</span></button>`;
+    const prog = `<div class="st-card"><h3>Progres</h3>
+      <div class="st-row"><span>Podniesiony ciężar</span><b>${raised.length} z ${tracked} ${pl3(tracked, 'ćwiczenia', 'ćwiczeń', 'ćwiczeń')}</b></div>
+      ${mains.length ? `<div class="st-sh">Ćwiczenia główne</div>${mains.slice(0, 6).map(m => exRow(m.id, (m.rec ? '<i class="st-rec">rekord</i>' : '') + (m.n > 1 ? `${setTxt(m.a)} → <b>${setTxt(m.b)}</b>` : `<b>${setTxt(m.b)}</b>`))).join('')}` : ''}
+      ${recRest.length || !mains.length ? `<div class="st-sh">${mains.length ? 'Pozostałe rekordy' : 'Rekordy'}</div>` : ''}${recRest.length ? recRest.map(r => exRow(r.id, `<s>${setTxt(r.prev)}</s> <b>${setTxt(r.now)}</b>`)).join('') : mains.length ? '' : '<div class="st-empty">–</div>'}</div>`;
+
+    // siłownie
+    const ch = {};
+    S.tr.forEach(k => { const g = data.gyms.find(x => x.id === data.workouts[k].gym); const c = g ? chainOf(g) : 'bez siłowni'; ch[c] = (ch[c] || 0) + 1; });
+    const gyms = Object.keys(ch).length ? `<div class="st-card"><h3>Siłownie</h3><div class="st-gyms">${Object.entries(ch).sort((a, b) => b[1] - a[1]).map(([c, n]) => `<span>${esc(c)} <b>${n}</b></span>`).join('')}</div></div>` : '';
+
+    $('statsContent').innerHTML = head + kpi + planHtml + bars + prog + gyms;
+  }
+  $('statsContent').addEventListener('click', e => {
+    const m = e.target.closest('[data-sm]'); if (m) { statsSt.mode = m.dataset.sm; renderStats(); return; }
+    const y = e.target.closest('[data-sym]'); if (y) { statsSt.ym = ymAdd(statsSt.ym, +y.dataset.sym); renderStats(); return; }
+    const c = e.target.closest('[data-ssel]');
+    if (c) { const v = c.dataset.ssel, a = statsSt.sel, i = a.indexOf(v); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(v); renderStats(); return; }
+    const x = e.target.closest('[data-sex]');
+    if (x) { openView('progress'); const card = document.querySelector(`#progressContent [data-card="${CSS.escape(x.dataset.sex)}"]`); if (card) { card.scrollIntoView({ block: 'center' }); card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1200); } }
+  });
+  let stX = null, stY = null;
+  $('statsContent').addEventListener('touchstart', e => { stX = e.touches[0].clientX; stY = e.touches[0].clientY; }, { passive: true });
+  $('statsContent').addEventListener('touchend', e => {
+    if (stX === null || statsSt.mode !== 'month') return;
+    const dx = e.changedTouches[0].clientX - stX, dy = e.changedTouches[0].clientY - stY; stX = null;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    const months = statsMonths(), n = ymAdd(statsSt.ym, dx < 0 ? 1 : -1);
+    if (months.includes(n)) { statsSt.ym = n; renderStats(); }
+  });
+
+  // =====================================================================
   // Menu boczne
   // =====================================================================
   $('menuItems').innerHTML = MENU.map((item, i) => `<button class="menu-item" data-menu="${i}"><svg viewBox="0 0 24 24">${item.icon}</svg>${item.label}</button>`).join('');
@@ -2772,9 +3005,10 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   let currentView = 'calendar', currentParam = null;
   function showView(name, param) {
     currentView = name; currentParam = param;
-    ['Calendar', 'List', 'Workout', 'Progress', 'Picker', 'Library', 'Gyms', 'Sheet', 'Plan'].forEach(v => $('view' + v).classList.remove('active'));
+    ['Calendar', 'List', 'Workout', 'Progress', 'Stats', 'Picker', 'Library', 'Gyms', 'Sheet', 'Plan'].forEach(v => $('view' + v).classList.remove('active'));
     if (name === 'list') { renderList(); $('viewList').classList.add('active'); }
     else if (name === 'progress') { renderProgress(); $('viewProgress').classList.add('active'); }
+    else if (name === 'stats') { statsSt.mode = 'month'; statsSt.ym = param || todayKey.slice(0, 7); renderStats(); $('viewStats').classList.add('active'); }
     else if (name === 'library') { openLibrary(); $('viewLibrary').classList.add('active'); }
     else if (name === 'gyms') { gymsChain = null; renderGyms(); $('viewGyms').classList.add('active'); }
     else if (name === 'plan') { planSnap = planJSON(); renderPlan(); $('viewPlan').classList.add('active'); }
