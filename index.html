@@ -827,6 +827,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .eh-leg span{display:flex;align-items:center;gap:5px}
 .eh-leg i.l{width:16px;height:2px;background:var(--accent);border-radius:1px}
 .eh-leg i.d{width:8px;height:8px;background:var(--b-color);transform:rotate(45deg)}
+.st-tg{display:block;font-size:12px;color:var(--muted);margin-top:1px}
 </style>
 </head>
 <body>
@@ -1477,7 +1478,8 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   const maxSet = sx => (sx.results || []).filter(s => s && s.r > 0 && s.w > 0).reduce((b, s) => !b || s.w > b.w || (s.w === b.w && s.r > b.r) ? s : b, null);
   function prevMax(id, beforeKey) {
     let best = null;
-    sortedKeys().filter(k => k < beforeKey).forEach(k => (data.workouts[k].exercises || []).forEach(e => {
+    const only = gymSpecific(id), g0 = (data.workouts[beforeKey] || {}).gym || null;
+    sortedKeys().filter(k => k < beforeKey && (!only || (data.workouts[k].gym || null) === g0)).forEach(k => (data.workouts[k].exercises || []).forEach(e => {
       if (e.ex === id && e.max && e.status === 'done') { const m = maxSet(e); if (m && (!best || m.w > best.w || (m.w === best.w && m.r > best.r))) best = { ...m, k }; }
     }));
     return best;
@@ -2644,8 +2646,10 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     // poziom treningu: ciężar roboczy i najsłabsza seria na nim (przy pomocy maszyny mniej = lepiej)
     const lvl = (e, assist) => { const w = workW(e) || 0, r = Math.min(...setsOf(e).filter(s => (s.w || 0) === w).map(s => s.r)); return assist ? -w * 100 + r : scoreOf({ w, r }); };
     let tracked = 0;
-    Object.entries(byEx).forEach(([id, list]) => {
-      const ins = list.filter(x => inR(x.k)); if (!ins.length) return;
+    Object.entries(byEx).forEach(([id, full]) => {
+      const insAll = full.filter(x => inR(x.k)); if (!insAll.length) return;
+      const g = exGyms(id, insAll)[0], many = exGyms(id, full).length > 1;
+      const list = inGym(full, g), ins = inGym(insAll, g);
       const p = P(id); if (p.mode === 'none') return;
       const before = list.filter(x => x.k < first);
       const ref = ins.length > 1 ? ins[0] : before[before.length - 1], last = ins[ins.length - 1];
@@ -2656,7 +2660,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
         if (ref !== last && workW(last.e) > workW(ref.e)) raised.push(id);
       }
       const ex = getEx(id), part = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
-      rowsEx.push({ id, part, main: ex.role === 'Główne', n: ins.length, a: ins.length > 1 ? sessTxt(ins[0].e, workW(ins[0].e)) : '', b: sessTxt(ins[ins.length - 1].e, workW(ins[ins.length - 1].e)) });
+      rowsEx.push({ id, g, many, part, main: ex.role === 'Główne', n: ins.length, a: ins.length > 1 ? sessTxt(ins[0].e, workW(ins[0].e)) : '', b: sessTxt(ins[ins.length - 1].e, workW(ins[ins.length - 1].e)) });
     });
     const pOrd = BAR_PARTS.concat(['Inne']);
     rowsEx.sort((x, y) => pOrd.indexOf(x.part) - pOrd.indexOf(y.part) || (y.main - x.main) || y.n - x.n);
@@ -2665,21 +2669,24 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (statsSt.part !== 'all' && !partsHere.includes(statsSt.part)) statsSt.part = 'all';
     const shownRows = statsSt.part === 'all' ? rowsEx : rowsEx.filter(r => r.part === statsSt.part);
     let rowN = 0;   // tabela: nazwa | było | → | jest; stuknięcie w wiersz otwiera historię ćwiczenia
-    const exRow = r => { const n = rowN++, at = `data-srow="${n}" data-sex="${esc(r.id)}"`, dn = drops.has(r.id);
-      return `<div class="st-tn" ${at}>${esc(getEx(r.id).en)}</div><div class="st-ta" ${at}>${r.a}</div><div class="st-tr" ${at}>${r.a ? '→' : ''}</div><div class="st-tb ${dn ? 'drop' : ''}" ${at}><b>${r.b}</b></div>`; };
+    const gAt = r => r.g === null ? '' : ` data-sgym="${esc(r.g)}"`;
+    const gLbl = r => r.many ? `<span class="st-tg">${esc(gymName(r.g) || 'bez siłowni')}</span>` : '';
+    const exRow = r => { const n = rowN++, at = `data-srow="${n}" data-sex="${esc(r.id)}"${gAt(r)}`, dn = drops.has(r.id);
+      return `<div class="st-tn" ${at}>${esc(getEx(r.id).en)}${gLbl(r)}</div><div class="st-ta" ${at}>${r.a}</div><div class="st-tr" ${at}>${r.a ? '→' : ''}</div><div class="st-tb ${dn ? 'drop' : ''}" ${at}><b>${r.b}</b></div>`; };
     // maxy: ostatni max w okresie i poprzedni max przed nim
     let maxDrop = false;
     const mBetter = (a, b) => a.w > b.w || (a.w === b.w && a.r > b.r);
-    const mrows = Object.entries(maxEx).map(([id, l]) => {
-      const ins = l.filter(x => inR(x.k)); if (!ins.length) return null;
+    const mrows = Object.entries(maxEx).map(([id, full]) => {
+      const insAll = full.filter(x => inR(x.k)); if (!insAll.length) return null;
+      const g = exGyms(id, insAll)[0], many = exGyms(id, full).length > 1, l = inGym(full, g), ins = inGym(insAll, g);
       const ex = getEx(id), part = BAR_PARTS.includes(ex.part) ? ex.part : 'Inne';
       if (statsSt.part !== 'all' && statsSt.part !== part) return null;
       const last = ins[ins.length - 1], prev = l.filter(x => x.k < last.k).reduce((b, x) => !b || mBetter(x.m, b.m) ? x : b, null);
       const dn = !!prev && mBetter(prev.m, last.m); if (dn) maxDrop = true;
-      return { id, part, a: prev ? setTxt(prev.m) : '', b: setTxt(last.m), dn };
+      return { id, g, many, part, a: prev ? setTxt(prev.m) : '', b: setTxt(last.m), dn };
     }).filter(Boolean).sort((x, y) => pOrd.indexOf(x.part) - pOrd.indexOf(y.part));
-    const maxRows = mrows.length ? `<div class="st-sh">Maxy</div>${mrows.map(r => { const n = rowN++, at = `data-srow="${n}" data-sex="${esc(r.id)}"`;
-      return `<div class="st-tn" ${at}>${esc(getEx(r.id).en)}</div><div class="st-ta" ${at}>${r.a}</div><div class="st-tr" ${at}>${r.a ? '→' : ''}</div><div class="st-tb ${r.dn ? 'drop' : ''}" ${at}><b>${r.b}</b></div>`; }).join('')}` : '';
+    const maxRows = mrows.length ? `<div class="st-sh">Maxy</div>${mrows.map(r => { const n = rowN++, at = `data-srow="${n}" data-sex="${esc(r.id)}"${gAt(r)}`;
+      return `<div class="st-tn" ${at}>${esc(getEx(r.id).en)}${gLbl(r)}</div><div class="st-ta" ${at}>${r.a}</div><div class="st-tr" ${at}>${r.a ? '→' : ''}</div><div class="st-tb ${r.dn ? 'drop' : ''}" ${at}><b>${r.b}</b></div>`; }).join('')}` : '';
     const tbody = statsSt.part === 'all'
       ? partsHere.map(p => `<div class="st-sh">${partLbl(p)}</div>${rowsEx.filter(r => r.part === p).map(exRow).join('')}`).join('')
       : shownRows.map(exRow).join('');
@@ -2704,25 +2711,48 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const c = e.target.closest('[data-ssel]');
     if (c) { const v = c.dataset.ssel, a = statsSt.sel, i = a.indexOf(v); if (i >= 0) { if (a.length > 1) a.splice(i, 1); } else a.push(v); renderStats(); return; }
     const x = e.target.closest('[data-sex]');
-    if (x) openExHistory(x.dataset.sex);
+    if (x) openExHistory(x.dataset.sex, x.dataset.sgym);
   });
 
+  // Maszyny i wyciągi: każda siłownia ma inne przełożenia, więc wyników z różnych siłowni nie porównujemy.
+  // Zwraca siłownie z listy wpisów { k } od najbardziej ulubionej; dla wolnych ciężarów jedna wspólna grupa (null).
+  const exGymOf = k => data.workouts[k].gym || '';
+  function exGyms(id, list) {
+    if (!gymSpecific(id)) return [null];
+    const ord = gymsSorted().map(g => g.id), pos = g => { const i = ord.indexOf(g); return i < 0 ? 999 : i; };
+    return [...new Set(list.map(x => exGymOf(x.k)))].sort((a, b) => pos(a) - pos(b));
+  }
+  const inGym = (list, g) => g === null ? list : list.filter(x => exGymOf(x.k) === g);
+
   // Historia jednego ćwiczenia: wykres ciężaru roboczego (albo powtórzeń) i lista wszystkich treningów
-  function openExHistory(id) {
+  function openExHistory(id, gym) {
     const ex = getEx(id), p = P(id), uw = usesWeight(p);
-    const list = sortedKeys().filter(counts).flatMap(k => data.workouts[k].exercises.filter(e => e.ex === id && e.status === 'done' && setsOf(e).length).map(e => ({ k, e })));
-    if (!list.length) return;
+    const full = sortedKeys().filter(counts).flatMap(k => data.workouts[k].exercises.filter(e => e.ex === id && e.status === 'done' && setsOf(e).length).map(e => ({ k, e })));
+    if (!full.length) return;
+    const gs = exGyms(id, full), g0 = gs.includes(gym) ? gym : gs[0], multi = gs.length > 1;
+    openSheet(`<h2>${esc(ex.en)}</h2>${ex.pl ? `<div class="sub">${esc(ex.pl)}</div>` : ''}
+      ${multi ? `<div class="st-pchips" id="ehGyms">${gs.map((g, i) => `<button class="st-chip sm" data-ehg="${i}">${esc(gymName(g) || 'bez siłowni')}</button>`).join('')}</div>` : ''}
+      <div id="ehBody"></div>`, () => {});
+    const pick = g => {
+      if (multi) $('ehGyms').querySelectorAll('[data-ehg]').forEach((b, i) => b.classList.toggle('on', gs[i] === g));
+      drawExHistory(id, inGym(full, g), multi);
+    };
+    if (multi) $('ehGyms').addEventListener('click', e => { const b = e.target.closest('[data-ehg]'); if (b) pick(gs[+b.dataset.ehg]); });
+    pick(g0);
+  }
+  function drawExHistory(id, list, multi) {
+    const ex = getEx(id), p = P(id), uw = usesWeight(p);
     const pts = list.filter(x => !x.e.max).map(({ k, e }) => { const w = workW(e) || 0, ss = setsOf(e).filter(s => (s.w || 0) === w);
       return { k, x: dayNum(k), y: uw ? w : Math.min(...ss.map(s => s.r)), t: resultsText(ex, p, setsOf(e)) }; });
     const mpts = list.filter(x => x.e.max && maxSet(x.e)).map(({ k, e }) => { const m = maxSet(e); return { k, x: dayNum(k), y: m.w, t: 'max ' + setTxt(m), mx: true }; });
     const all = pts.concat(mpts).sort((a, b) => a.x - b.x);
     const unit = uw ? (p.mode === 'assist' ? 'kg pomocy' : 'kg') : unitWord(p);
     const dm = k => { const [y, m, d] = k.split('-'); return `${d}.${m}`; };
-    const rows = list.slice().reverse().map(({ k, e }) => { const [y, m, d] = k.split('-'), g = gymName(data.workouts[k].gym);
+    const rows = list.slice().reverse().map(({ k, e }) => { const [y, m, d] = k.split('-'), g = multi ? '' : gymName(data.workouts[k].gym);
       return `<div class="eh-row"><div class="eh-d">${d}.${m}.${y}${e.max ? '<i class="eh-max">max</i>' : ''}${g ? `<span>${esc(g)}</span>` : ''}</div><div class="eh-r">${resultsText(ex, p, setsOf(e))}</div></div>`; }).join('');
-    openSheet(`<h2>${esc(ex.en)}</h2>${ex.pl ? `<div class="sub">${esc(ex.pl)}</div>` : ''}
+    $('ehBody').innerHTML = `
       ${all.length > 1 ? `<div class="eh-chart" id="ehChart"></div>` : ''}
-      <div class="eh-list">${rows}</div>`, () => {});
+      <div class="eh-list">${rows}</div>`;
     if (all.length < 2) return;
     const box = $('ehChart'), W = box.clientWidth || 340, H = 190, L = 40, R = 12, T = 14, B = 26;
     const x0 = all[0].x, x1 = all[all.length - 1].x;
