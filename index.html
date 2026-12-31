@@ -563,7 +563,7 @@ body,input,button{font-variant-numeric:lining-nums}
 .pl-sess { display: flex; align-items: center; gap: 10px; background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); padding: 10px 10px 10px 12px; margin-bottom: 8px; }
 .pl-sess.next { box-shadow: inset 0 0 0 2px var(--accent), var(--shadow); }
 .pl-no { font-weight: 700; font-size: 17px; width: 18px; text-align: center; }
-.pl-parts { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.pl-parts { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 70px)); gap: 6px; }
 .pl-del { width: 32px; height: 32px; font-size: 22px; color: var(--muted); }
 .pl-ren { font-size: 15px; color: var(--muted); margin-left: 6px; }
 .pl-note { font-size: 13px; color: var(--muted); margin: 10px 4px 4px; line-height: 1.45; }
@@ -639,6 +639,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .page-title,.sheet h2,.finish-head h2,.next-head h3,.side-panel h3,.drawer .app-name,.workout-card .name,.hist-card .name{font-family:'Cyfry','Bitter',serif}
 .pl-next-mid{font-family:'Cyfry','Bitter',serif;font-weight:600}
 .stack-card{border-radius:3px;border-color:var(--frame)}
+.pl-parts .pchip{padding-left:2px;padding-right:2px;text-align:center;justify-content:center}
 .pl-parts .pchip,#planBar .pchip{text-transform:uppercase;letter-spacing:.05em;font-size:12px}
 .list-tools .seg{border-radius:3px;background:var(--surface-2)}.list-tools .seg button{border-radius:2px}.list-from{background-color:#fff;border:1px solid var(--frame)}
 .pc-line{text-transform:uppercase;letter-spacing:.05em;font-size:14px}
@@ -828,6 +829,14 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .eh-leg i.l{width:16px;height:2px;background:var(--accent);border-radius:1px}
 .eh-leg i.d{width:8px;height:8px;background:var(--b-color);transform:rotate(45deg)}
 .st-tg{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.det-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.det-top h2{margin-right:0}
+.det-goal-btn{flex:none;height:32px;padding:0 11px;border-radius:3px;border:1px solid var(--accent);color:var(--accent);font-weight:600;font-size:13px;margin-top:2px}
+#detGoal{background:var(--surface-2);border-radius:3px;padding:12px 12px 10px;margin:10px 0 12px}
+#detGoal .pr-grid{margin-top:10px}
+#detGoal .pr-reset{margin-top:8px}
+.gp-goal{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--muted)}
+.gp-goal b{font-family:'Cyfry','Fira Sans',sans-serif;font-size:20px;color:var(--accent);font-weight:700}
 </style>
 </head>
 <body>
@@ -905,14 +914,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   <div class="scroll" id="statsContent"></div>
 </div>
 
-<!-- Progres -->
-<div class="view" id="viewProgress">
-  <header class="topbar">
-    <button class="icon-btn" data-back aria-label="Wstecz"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="page-title">Progres</div>
-  </header>
-  <div class="scroll" id="progressContent"></div>
-</div>
+
 
 <!-- Trening -->
 <div class="view" id="viewWorkout">
@@ -989,7 +991,6 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     { label: 'Moje treningi', view: 'list', icon: '<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>' },
     { label: 'Ćwiczenia', view: 'library', icon: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
     { label: 'Siłownie', view: 'gyms', icon: '<path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-6h6v6"/>' },
-    { label: 'Progres', view: 'progress', icon: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>' },
     { label: 'Statystyki', view: 'stats', icon: '<path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/>' },
     { label: 'Arkusz i kopia', view: 'sheet', icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>' },
   ];
@@ -1028,6 +1029,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     try { const raw = localStorage.getItem(STORAGE_KEY); d = raw ? JSON.parse(raw) : {}; } catch (e) { d = {}; }
     if (!d.workouts) d.workouts = {};
     if (!d.rules) d.rules = {};
+    if (!d.ruleLog) d.ruleLog = {};   // historia zmian zasad: { id: { base, ch: [{ from, o }] } }
     if (!d.customEx) d.customEx = {};
     if (!d.gyms) d.gyms = [];   // [{ id, name }] – siłownie dodane w zakładce „Siłownie”
     // Plany treningowe: cykl treningów, każdy z listą partii górnych; nogi zawsze naprzemiennie przysiad / martwy ciąg
@@ -1097,10 +1099,24 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // Zasady progresu: z bazy + ręczne zmiany z zakładki „Progres”
   // Ćwiczenia na stosie płytek (maszyny, wyciągi) – ich skok zależy od siłowni
   const STACK_NOTES = ['1 płytka stosu', '1 płytka (jednorącz)', '1 płytka mniej pomocy'];
-  function P(id, gym) {
+  // Zasady obowiązujące w danym dniu: zmiana działa od dnia, w którym ją zrobiono
+  function ruleAt(id, key) {
+    const L = (data.ruleLog || {})[id];
+    if (!L || !key || key >= '9999') return data.rules[id];
+    let o = L.base;
+    L.ch.forEach(c => { if (c.from <= key) o = c.o; });
+    return o || undefined;
+  }
+  function logRule(id, o, prev) {
+    const log = data.ruleLog || (data.ruleLog = {});
+    const L = log[id] || (log[id] = { base: prev ? { ...prev } : null, ch: [] });
+    const last = L.ch[L.ch.length - 1];
+    if (last && last.from === todayKey) last.o = o ? { ...o } : null; else L.ch.push({ from: todayKey, o: o ? { ...o } : null });
+  }
+  function P(id, gym, key) {
     const ex = getEx(id);
     const p = { ...ex.prog };
-    const o = data.rules[id];
+    const o = ruleAt(id, key);
     const g = gym ? data.gyms.find(x => x.id === gym) : null;
     if (g && g.step > 0 && STACK_NOTES.includes(p.stepNote)) { p.step = g.step; p.approx = false; p.stepNote = 'stos w tej siłowni'; }
     const st = g && (g.stacks || []).find(x => x.ex.includes(id));
@@ -1118,7 +1134,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     return p;
   }
   // Zasady progresu w kontekście dnia (siłownia tego treningu albo ostatnia, w której było ćwiczenie)
-  const pFor = (id, beforeKey) => P(id, gymFor(id, beforeKey));
+  const pFor = (id, beforeKey) => P(id, gymFor(id, beforeKey), beforeKey);
   const usesWeight = p => p.mode === 'weight' || p.mode === 'assist' || (p.mode === 'none' && p.startW !== null && p.startW !== undefined);
   const repUnit = p => p.unit === 's' ? 's' : p.unit === 'min' ? 'min' : p.unit === 'm' ? 'm' : '';
 
@@ -1207,7 +1223,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // Cel na trening z dnia beforeKey
   function targetFor(id, beforeKey, gym) {
     const g = gym === undefined ? gymFor(id, beforeKey) : gym;
-    const p = P(id, g);
+    const p = P(id, g, beforeKey);
     let st = { w: p.startW ?? null, r: p.startR };
     const hist = historyOf(id, beforeKey, g);
     hist.forEach(h => { st = nextState(p, st, h.results); });
@@ -1439,7 +1455,45 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // =====================================================================
   // Szczegóły ćwiczenia (z listy wyboru i z ekranu treningu)
   // =====================================================================
-  function detailsHtml(id, beforeKey) {
+  function goalPanel(id) {
+    const ex = getEx(id), p = pFor(id, '9999-12-31'), t = targetFor(id, '9999-12-31');
+    const bw = p.mode === 'bw', sec = p.unit === 's', g = gymSpecific(id) ? gymName(gymFor(id, '9999-12-31')) : null;
+    const field = (name, label, val) => `<div class="pr-field"><div class="label">${label}</div>
+      <div class="stepper"><button data-gstep="${name}" data-d="-1" aria-label="Mniej">−</button>
+      <input type="text" inputmode="decimal" data-gf="${name}" value="${val === undefined ? '' : String(val).replace('.', ',')}">
+      <button data-gstep="${name}" data-d="1" aria-label="Więcej">+</button></div></div>`;
+    return `<div class="gp-goal"><span>${t.last ? 'Cel' : 'Na start'}${g ? ` · ${esc(g)}` : ''}</span><b data-gnext>${p.sets}×${targetText(ex, p, t)}</b></div>
+      <div class="pr-grid" ${bw ? 'style="grid-template-columns:1fr 1fr"' : ''}>
+        ${field('min', sec ? 'Od (s)' : 'Od (powt.)', p.min)}
+        ${field('max', sec ? 'Do (s)' : 'Do (powt.)', p.max)}
+        ${bw ? '' : field('step', p.mode === 'assist' ? 'Skok pomocy' : `Skok (kg${ex.load === 'na rękę' ? '/hantla' : ''})`, p.step)}
+      </div>
+      ${data.rules[id] ? '<button class="pr-reset" data-greset="1">Przywróć domyślne</button>' : ''}`;
+  }
+  function refreshGoal(keepFocus) {
+    const box = $('detGoal'); if (!box || box.hidden) return;
+    const id = box.dataset.ex;
+    if (keepFocus) { const p = pFor(id, '9999-12-31'); box.querySelector('[data-gnext]').textContent = `${p.sets}×${targetText(getEx(id), p, targetFor(id, '9999-12-31'))}`; return; }
+    box.innerHTML = goalPanel(id);
+  }
+  $('sheetContent').addEventListener('click', e => {
+    const box = e.target.closest('#detGoal'); if (!box) return;
+    const id = box.dataset.ex;
+    if (e.target.closest('[data-greset]')) { resetRule(id); refreshGoal(); showToast('Przywrócono domyślne zasady'); return; }
+    const b = e.target.closest('[data-gstep]'); if (!b) return;
+    const name = b.dataset.gstep, p = pFor(id, '9999-12-31');
+    const inc = name === 'step' ? (p.step >= 5 ? 1 : 0.5) : (p.unit === 's' ? 5 : 1);
+    setRule(id, name, p[name] + +b.dataset.d * inc); refreshGoal();
+  });
+  $('sheetContent').addEventListener('input', e => {
+    const inp = e.target.closest('#detGoal [data-gf]'); if (!inp) return;
+    const v = Number(inp.value.replace(',', '.'));
+    if (inp.value.trim() === '' || isNaN(v)) return;
+    setRule($('detGoal').dataset.ex, inp.dataset.gf, v); refreshGoal(true);
+  });
+  $('sheetContent').addEventListener('focusout', e => { if (e.target.closest('#detGoal [data-gf]')) refreshGoal(); });
+  $('sheetContent').addEventListener('focusin', e => { if (e.target.matches('#detGoal [data-gf]')) setTimeout(() => e.target.select(), 0); });
+  function detailsHtml(id, beforeKey, goal) {
     const ex = getEx(id), p = pFor(id, beforeKey);
     const t = targetFor(id, beforeKey);
     const firstTime = !t.last;
@@ -1449,9 +1503,11 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       <div>${p.sets} ${p.sets === 1 ? 'seria' : p.sets < 5 ? 'serie' : 'serii'} · zakres ${rangeText(p)} · progres ${stepText(ex, p)}</div>
       ${t.last ? `<div class="basis">Ostatnio (${dateLabel(t.last.key).short}): ${resultsText(ex, p, t.last.results)}</div>`
         : ex.basis ? `<div class="basis">Oszacowane na podstawie: ${esc(ex.basis)}</div>` : ''}`;
-    return `<h2>${esc(ex.en)}</h2><div class="det-en">${esc(ex.pl || '')}</div>
+    const gb = goal && p.mode !== 'none';
+    return `${gb ? `<div class="det-top"><h2>${esc(ex.en)}</h2><button class="det-goal-btn" data-act="goal">Pokaż aktualny cel</button></div>` : `<h2>${esc(ex.en)}</h2>`}<div class="det-en">${esc(ex.pl || '')}</div>
+      ${gb ? `<div id="detGoal" data-ex="${esc(id)}" hidden></div>` : ''}
       ${ex.description ? `<p class="det-desc">${esc(ex.description)}</p>` : ''}
-      <div class="det-target">${target}</div>
+      ${gb ? '' : `<div class="det-target">${target}</div>`}
       ${ex.availability && ex.availability !== 'Pewne' ? `<div class="det-warn">${ex.availability === 'Do sprawdzenia' ? 'Do sprawdzenia: ten sprzęt jest rzadszy, nie wiadomo, czy jest w Twoim klubie.' : 'Prawdopodobnie jest w Twoim klubie, ale nie na pewno.'}</div>` : ''}
       <div class="det-grid">
         ${ex.parts && ex.parts.length > 1 ? `<span class="k">Partie</span><span>${esc(ex.parts.join(', '))}</span>` : ''}
@@ -1462,10 +1518,13 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       </div>`;
   }
   function openDetails(id, opts = {}) {
-    let html = detailsHtml(id, opts.beforeKey || wkKey || '9999-12-31');
+    let html = detailsHtml(id, opts.beforeKey || wkKey || '9999-12-31', opts.goal);
     if (opts.addLabel) html += `<button class="btn primary" data-act="add">${opts.addLabel}</button>`;
     if (opts.add2Label) html += `<button class="btn c" data-act="add2">${opts.add2Label}</button>`;
-    openSheet(html, act => { if (act === 'add' && opts.onAdd) opts.onAdd(); else if (act === 'add2' && opts.onAdd2) opts.onAdd2(); });
+    openSheet(html, (act, btn) => {
+      if (act === 'goal') { const box = $('detGoal'); box.innerHTML = goalPanel(id); box.hidden = false; btn.remove(); return; }
+      if (act === 'add' && opts.onAdd) opts.onAdd(); else if (act === 'add2' && opts.onAdd2) opts.onAdd2();
+    });
   }
 
   // =====================================================================
@@ -2149,7 +2208,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   });
   $('libList').addEventListener('click', e => {
     const it = e.target.closest('[data-view]');
-    if (it) openDetails(it.dataset.view, { beforeKey: '9999-12-31' });
+    if (it) openDetails(it.dataset.view, { beforeKey: '9999-12-31', goal: true });
   });
 
   // ---------- Dodawanie / zamiana ćwiczenia w treningu ----------
@@ -2418,47 +2477,8 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // =====================================================================
   // Progres: zasady dla ćwiczeń, które już robiłeś
   // =====================================================================
-  function renderProgress() {
-    const ids = [...new Set(sortedKeys().flatMap(k => (data.workouts[k].exercises || []).filter(e => e.status === 'done').map(e => e.ex)))]
-      .concat(Object.keys(data.rules)).filter((v, i, a) => a.indexOf(v) === i).filter(id => P(id).mode !== 'none');
-    const byPart = {};
-    ids.forEach(id => { const p = getEx(id).part; (byPart[p] = byPart[p] || []).push(id); });
-    const order = PARTS.concat(['Inne']);
-    $('progressContent').innerHTML = `
-      <div class="rule-box gold"><b>Jak liczony jest następny cel</b>
-        <ol>
-          <li>Bierzemy <b>ostatni trening</b> z tym ćwiczeniem.</li>
-          <li><b>Ciężar roboczy</b> to najcięższy ciężar, na którym zrobiłeś co najmniej połowę serii.</li>
-          <li>Jeśli wszystkie serie na ciężarze roboczym doszły do <b>góry przedziału</b> (i serii było tyle, ile zwykle) → <b>ciężar + skok</b>, powtórzenia na <b>dół przedziału</b>.</li>
-          <li>W przeciwnym razie ten sam ciężar, a powtórzenia = <b>najsłabsza seria na ciężarze roboczym + 1</b>, w granicach przedziału.</li>
-        </ol>
-        <div class="rb-ex">Przykład (6–8, 3 serie, skok 5 kg):<br>8×60 | 8×60 | 7×60 → <b>8×60</b><br>8×60 | 8×60 | 8×60 → <b>6×65</b></div>
-        <div class="rb-note">Bez ciężaru: najsłabsza seria + 1 (przy czasie + 5 s), do góry przedziału. Maszyna z pomocą: zamiast więcej kg – mniej pomocy.</div>
-      </div>
-      ${ids.length ? order.filter(p => byPart[p]).map(p => `<div class="group-title">${partLbl(p)}</div>${byPart[p].map(progressCard).join('')}`).join('')
-        : '<p class="section-note">Brak ćwiczeń</p>'}`;
-  }
-  function progressCard(id) {
-    const ex = getEx(id), p = pFor(id, '9999-12-31');
-    const bw = p.mode === 'bw', sec = p.unit === 's';
-    const modified = !!data.rules[id];
-    const next = targetFor(id, '9999-12-31');
-    const field = (name, label, val) => `<div class="pr-field"><div class="label">${label}</div>
-      <div class="stepper"><button data-pr="${name}" data-ex="${esc(id)}" data-d="-1" aria-label="Mniej">−</button>
-      <input type="text" inputmode="decimal" data-prf="${name}" data-ex="${esc(id)}" value="${val === undefined ? '' : String(val).replace('.', ',')}">
-      <button data-pr="${name}" data-ex="${esc(id)}" data-d="1" aria-label="Więcej">+</button></div></div>`;
-    return `<div class="pr-card ${modified ? 'modified' : ''}" data-card="${esc(id)}">
-      <div class="ex-name">${esc(ex.en)}</div><div class="ex-en">${esc(ex.pl || '')}</div>
-      <div class="pr-grid" ${bw ? 'style="grid-template-columns:1fr 1fr"' : ''}>
-        ${field('min', sec ? 'Od (s)' : 'Od (powt.)', p.min)}
-        ${field('max', sec ? 'Do (s)' : 'Do (powt.)', p.max)}
-        ${bw ? '' : field('step', p.mode === 'assist' ? 'Skok pomocy' : `Skok (kg${ex.load === 'na rękę' ? '/hantla' : ''})`, p.step)}
-      </div>
-      <div class="pr-next"><span>cel: <b data-next>${p.sets}×${targetText(ex, p, next)}</b></span>
-        ${modified ? `<button class="pr-reset" data-reset="${esc(id)}">Przywróć domyślne</button>` : ''}</div></div>`;
-  }
   function setRule(id, name, value) {
-    const base = getEx(id).prog, cur = P(id);
+    const base = getEx(id).prog, cur = P(id), prev = data.rules[id];
     const o = { ...(data.rules[id] || {}) };
     let min = cur.min, max = cur.max;
     if (name === 'min') { min = Math.max(1, Math.round(value)); if (min > max) max = min; o.min = min; o.max = max; }
@@ -2466,41 +2486,10 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (name === 'step') o.step = Math.max(0.25, round1(value));
     const same = (o.min === undefined || o.min === base.min) && (o.max === undefined || o.max === base.max) && (o.step === undefined || o.step === base.step);
     if (same) delete data.rules[id]; else data.rules[id] = o;
+    logRule(id, data.rules[id], prev);
     saveData();
   }
-  function refreshProgressCard(id, keepFocus) {
-    const card = document.querySelector(`[data-card="${CSS.escape(id)}"]`);
-    if (!card) return;
-    if (keepFocus) {
-      { const pp = pFor(id, '9999-12-31'); card.querySelector('[data-next]').textContent = `${pp.sets}×${targetText(getEx(id), pp, targetFor(id, '9999-12-31'))}`; }
-      card.classList.toggle('modified', !!data.rules[id]);
-      return;
-    }
-    const tmp = document.createElement('div');
-    tmp.innerHTML = progressCard(id);
-    card.replaceWith(tmp.firstElementChild);
-  }
-  $('progressContent').addEventListener('click', e => {
-    const r = e.target.closest('[data-reset]');
-    if (r) { delete data.rules[r.dataset.reset]; saveData(); refreshProgressCard(r.dataset.reset); showToast('Przywrócono domyślne zasady'); return; }
-    const b = e.target.closest('[data-pr]');
-    if (!b) return;
-    const id = b.dataset.ex, name = b.dataset.pr, d = +b.dataset.d, p = pFor(id, '9999-12-31');
-    const inc = name === 'step' ? (p.step >= 5 ? 1 : 0.5) : (p.unit === 's' ? 5 : 1);
-    setRule(id, name, p[name] + d * inc);
-    refreshProgressCard(id);
-  });
-  $('progressContent').addEventListener('input', e => {
-    const inp = e.target.closest('[data-prf]');
-    if (!inp) return;
-    const v = Number(inp.value.replace(',', '.'));
-    if (inp.value.trim() === '' || isNaN(v)) return;
-    setRule(inp.dataset.ex, inp.dataset.prf, v);
-    refreshProgressCard(inp.dataset.ex, true);
-  });
-  $('progressContent').addEventListener('focusout', e => { const inp = e.target.closest('[data-prf]'); if (inp) refreshProgressCard(inp.dataset.ex); });
-  $('progressContent').addEventListener('focusin', e => { if (e.target.matches('[data-prf]')) setTimeout(() => e.target.select(), 0); });
-
+  function resetRule(id) { const prev = data.rules[id]; delete data.rules[id]; logRule(id, null, prev); saveData(); }
   // =====================================================================
   // Statystyki: miesiąc, wybrane miesiące albo całość
   // =====================================================================
@@ -3230,9 +3219,8 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   let currentView = 'calendar', currentParam = null;
   function showView(name, param) {
     currentView = name; currentParam = param;
-    ['Calendar', 'List', 'Workout', 'Progress', 'Stats', 'Picker', 'Library', 'Gyms', 'Sheet', 'Plan'].forEach(v => $('view' + v).classList.remove('active'));
+    ['Calendar', 'List', 'Workout', 'Stats', 'Picker', 'Library', 'Gyms', 'Sheet', 'Plan'].forEach(v => $('view' + v).classList.remove('active'));
     if (name === 'list') { renderList(); $('viewList').classList.add('active'); }
-    else if (name === 'progress') { renderProgress(); $('viewProgress').classList.add('active'); }
     else if (name === 'stats') { statsSt.mode = 'month'; statsSt.ym = param || todayKey.slice(0, 7); statsSt.from = null; renderStats(); $('viewStats').classList.add('active'); }
     else if (name === 'library') { openLibrary(); $('viewLibrary').classList.add('active'); }
     else if (name === 'gyms') { gymsChain = null; renderGyms(); $('viewGyms').classList.add('active'); }
