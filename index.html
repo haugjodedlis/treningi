@@ -681,9 +681,13 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .ss-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 12px;background:#fff;border:1px solid var(--accent);border-radius:3px;font-size:14px}
 .ss-banner button{color:var(--danger);font-size:14px;padding:4px 2px}
 
-.ex-top{display:flex;align-items:center;gap:10px}
-.ex-top .ex-counter{flex:1;min-width:0;margin:0}
-.head-btns{display:flex;gap:8px;flex:0 0 auto}
+.ex-top{display:flex;align-items:flex-start;gap:12px}
+.ex-top .ex-tt{flex:1;min-width:0}
+.head-btns{display:grid;gap:8px;flex:0 0 auto}
+.head-btns [data-info]{grid-area:1/1}
+.head-btns [data-max]{grid-area:1/2}
+.head-btns [data-ssadd]{grid-area:2/1}
+.head-btns [data-dl]{grid-area:2/2}
 .head-btns .info-btn{width:34px;height:34px;padding:0;display:flex;align-items:center;justify-content:center;line-height:1;background:#fff}
 .head-btns .ss-add svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .info-btn.ss-add{font-style:normal;font-size:19px;font-family:'Fira Sans',sans-serif;color:var(--accent)}
@@ -821,6 +825,9 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
 .st-tb.drop b{background:#F6E1DB}
 .st-key i.drop{background:#F6E1DB;border:0;border-radius:2px}
 .info-btn.mx-btn{font-style:normal;font-family:'Fira Sans',sans-serif;font-size:13px;font-weight:700;color:var(--b-color)}
+.info-btn.dl-btn{font-style:normal;font-family:'Fira Sans',sans-serif;font-size:12px;font-weight:700;color:var(--accent)}
+.info-btn.dl-btn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.eh-max.dl{background:var(--accent)}
 .info-btn.mx-btn.on{background:var(--b-color);border-color:var(--b-color);color:#fff}
 .eh-mx{fill:var(--b-color);stroke:#fff;stroke-width:2}
 .eh-max{font-style:normal;font-family:'Fira Sans',sans-serif;font-size:11px;font-weight:600;color:#fff;background:var(--b-color);border-radius:2px;padding:1px 5px;margin-left:6px;vertical-align:2px}
@@ -1214,7 +1221,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       const w = data.workouts[k];
       if (onlyGym && (w.gym || null) !== gym) return;
       (w.exercises || []).forEach(e => {
-        if (e.ex === id && e.status === 'done' && !e.max && e.results && e.results.length) out.push({ key: k, results: e.results, imported: !!w.imported });
+        if (e.ex === id && e.status === 'done' && !e.max && !e.dl && e.results && e.results.length) out.push({ key: k, results: e.results, imported: !!w.imported });
       });
     });
     return out;
@@ -1544,6 +1551,22 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     return best;
   }
   const canMax = p => p.mode === 'weight';
+  // Deload: połowa serii i ciężar z celu niższy o ok. 20%. Nie wchodzi do historii, z której liczone są cele.
+  const canDl = p => p.mode !== 'none';
+  function deloadW(id, p, w) {
+    const ex = getEx(id);
+    if (!usesWeight(p) || p.mode === 'assist' || !(w > 0)) return w;
+    const goal = w * 0.8;
+    if (p.stack) return p.stack.filter(x => x > 0).reduce((b, x) => b === null || Math.abs(x - goal) < Math.abs(b - goal) ? x : b, null) ?? w;
+    const st = p.step || 2.5, v = round1(w - Math.round((w - goal) / st) * st);   // gdy jeden skok to dużo więcej niż 20%, ciężar zostaje
+    const bar = (ex.eq || []).length === 1 && ex.eq[0] === 'Sztanga' && ex.load === 'łącznie' && !/\bEZ\b/i.test(ex.en) ? Math.min(20, w) : 0;   // lżej niż pusty gryf się nie da
+    return Math.max(bar, v);
+  }
+  // Cel ćwiczenia w tym treningu: zwykły albo deload; n = liczba serii
+  function goalOf(sx, p, key) {
+    const t = targetFor(sx.ex, key);
+    return sx.dl && canDl(p) ? { ...t, w: deloadW(sx.ex, p, t.w), n: Math.max(1, Math.ceil(p.sets / 2)) } : { ...t, n: p.sets };
+  }
   function newSx(id) { return { ex: id, status: 'pending', results: null, draft: null }; }
 
   function draftFor(w, idx) {
@@ -1551,10 +1574,9 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (sx.draft) return sx.draft;
     if (sx.status === 'done' && sx.results) return sx.results.map(r => ({ ...r }));
     if (sx.max) return [{ w: null, r: null }];
-    const p = pFor(sx.ex, wkKey), t = targetFor(sx.ex, wkKey);
-    let base = p.sets;
+    const p = pFor(sx.ex, wkKey), t = goalOf(sx, p, wkKey);
     if (p.mode === 'none' && t.last) return t.last.results.map(r => ({ ...r }));
-    return Array.from({ length: base }, () => ({ w: usesWeight(p) ? t.w : null, r: t.r }));
+    return Array.from({ length: t.n }, () => ({ w: usesWeight(p) ? t.w : null, r: t.r, ...(sx.split ? { L: t.r, P: t.r } : {}) }));
   }
 
   function renderWorkout() {
@@ -1577,7 +1599,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   function metTarget(w, sx) {
     if (sx.status !== 'done' || !sx.results) return false;
     const p = pFor(sx.ex, wkKey);
-    if (p.mode === 'none' || sx.max) return true;
+    if (p.mode === 'none' || sx.max || sx.dl) return true;
     const t = targetFor(sx.ex, wkKey);
     return sx.results.every(s => s.r >= t.r && (!usesWeight(p) || t.w === null || (p.mode === 'assist' ? s.w <= t.w : s.w >= t.w)));
   }
@@ -1605,7 +1627,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   // Blok jednego ćwiczenia; w superserii skrócony opis (cel + ostatnio), reszta pod „i”
   function exBlock(w, idx, inSS) {
     const sx = w.exercises[idx];
-    const ex = getEx(sx.ex), p = pFor(sx.ex, wkKey), t = targetFor(sx.ex, wkKey);
+    const ex = getEx(sx.ex), p = pFor(sx.ex, wkKey), t = goalOf(sx, p, wkKey), dl = !!sx.dl && canDl(p);
     const draft = draftFor(w, idx);
     const hasW = usesWeight(p);
     const u = repUnit(p);
@@ -1615,6 +1637,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const mx = !!sx.max && canMax(p), pm = mx ? prevMax(sx.ex, wkKey) : null;
     if (mx) targetBox = pm ? `<div class="target-lines"><div class="tl-goal"><span class="k">Poprzedni max</span> <span class="v">${oneSet(ex, p, pm.w, pm.r)}</span></div></div>` : '';
     else if (p.mode === 'none') targetBox = `<div class="target-lines">${ln(t.last ? 'Ostatnio' : 'Na start', t.last ? resultsText(ex, p, t.last.results) : targetText(ex, p, t))}</div>`;
+    else if (dl) targetBox = `<div class="target-lines"><div class="tl-goal"><span class="k">Deload</span> <span class="v">${t.n}×${targetText(ex, p, t)}</span></div>${t.last ? ln('Ostatnio', resultsText(ex, p, t.last.results)) : ''}</div>`;
     else targetBox = `<div class="target-lines">
       <div class="tl-goal"><span class="k">${sx.status === 'done' ? 'Cel był' : 'Cel'}</span> <span class="v">${targetText(ex, p, t)}</span></div>
       ${inSS ? '' : ln('Zakres', rangeText(p)) + ln('Progres', stepText(ex, p))}${t.last ? ln('Ostatnio', resultsText(ex, p, t.last.results)) : ''}</div>`;
@@ -1622,12 +1645,13 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       ${inSS ? `<div class="ss-head"><div class="ex-counter">Ćwiczenie ${idx + 1} · ${esc(partLbl(ex.part || ''))}</div>
         <div class="ss-sets"><span>Serie</span><button data-sets="-1" ${draft.length <= 1 ? 'disabled' : ''} aria-label="Usuń serię">−</button><button data-sets="1" aria-label="Dodaj serię">+</button></div>
         <button class="info-btn" data-info="${esc(sx.ex)}" aria-label="Opis ćwiczenia">i</button></div>
-        <div class="ex-name">${esc(ex.en)}</div>` : `<div class="ex-top"><div class="ex-counter">Ćwiczenie ${idx + 1} · ${esc(partLbl(ex.part || ''))}</div>
-        <div class="head-btns"><button class="info-btn" data-info="${esc(sx.ex)}" aria-label="Opis ćwiczenia">i</button>
-        <button class="info-btn ss-add" data-ssadd="1" aria-label="Dodaj drugie ćwiczenie w superserii"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
-        ${canMax(p) ? `<button class="info-btn mx-btn ${mx ? 'on' : ''}" data-max="1" aria-label="${mx ? 'Zwykłe serie' : 'Próba maksymalna'}">M</button>` : ''}</div></div>
+        <div class="ex-name">${esc(ex.en)}</div>` : `<div class="ex-top"><div class="ex-tt"><div class="ex-counter">Ćwiczenie ${idx + 1} · ${esc(partLbl(ex.part || ''))}</div>
         <div class="ex-name">${esc(ex.en)}</div>
-        <div class="ex-en">${esc(ex.pl || '')}</div>`}
+        <div class="ex-en">${esc(ex.pl || '')}</div></div>
+        <div class="head-btns"><button class="info-btn" data-info="${esc(sx.ex)}" aria-label="Opis ćwiczenia">i</button>
+        ${canMax(p) ? `<button class="info-btn mx-btn ${mx ? 'on' : ''}" data-max="1" aria-label="${mx ? 'Zwykłe serie' : 'Próba maksymalna'}">M</button>` : ''}
+        <button class="info-btn ss-add" data-ssadd="1" aria-label="Dodaj drugie ćwiczenie w superserii"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
+        ${canDl(p) ? `<button class="info-btn dl-btn ${dl ? 'on' : ''}" data-dl="1" aria-label="${dl ? 'Zwykłe serie' : 'Deload'}">1/2</button>` : ''}</div></div>`}
       ${targetBox}
       <div class="sets">
         <div class="set-head ${hasW ? '' : 'nobw'}"><div></div><div>${split && !mx ? 'Powt. lewa / prawa' : repsHead(ex, p)}</div>${hasW ? `<div>${weightHead(ex, p)}</div>` : ''}</div>
@@ -1674,10 +1698,10 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const idxs = ssPair(w, w.current) || [w.current];
     let missing = false, asPlanned = true, allDone = true, anyNone = false;
     idxs.forEach(i => {
-      const sx = w.exercises[i], p = pFor(sx.ex, wkKey), t = targetFor(sx.ex, wkKey), draft = draftFor(w, i);
+      const sx = w.exercises[i], p = pFor(sx.ex, wkKey), t = goalOf(sx, p, wkKey), draft = draftFor(w, i);
       const miss = (usesWeight(p) && p.mode !== 'none' && draft.some(s => s.w === null || isNaN(s.w))) || draft.some(s => s.r === null);
       missing = missing || miss;
-      asPlanned = asPlanned && !sx.max && !miss && draft.length >= p.sets && draft.every(s => s.r === t.r && (!usesWeight(p) || s.w === t.w));
+      asPlanned = asPlanned && !sx.max && !miss && draft.length >= t.n && draft.every(s => s.r === t.r && (!usesWeight(p) || s.w === t.w));
       allDone = allDone && sx.status === 'done';
       anyNone = anyNone || p.mode === 'none';
     });
@@ -1701,7 +1725,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (field === 'w') for (let j = i + 1; j < draft.length; j++) if (draft[j].w === old) draft[j].w = value;
     sx.draft = draft;
     saveData();
-    const p = pFor(sx.ex, wkKey), t = targetFor(sx.ex, wkKey);
+    const p = pFor(sx.ex, wkKey), t = goalOf(sx, p, wkKey);
     document.querySelectorAll(`#wkMain .ex-big[data-x="${xi}"] .set-row`).forEach((row, k) => {
       const wi = row.querySelector('input[data-field="w"]');
       if (wi) {
@@ -1727,8 +1751,15 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     if (info) { openDetails(info.dataset.info); return; }
     if (e.target.closest('[data-max]')) {   // przełączenie: próba maksymalna / zwykłe serie
       const w = W(), sx = w.exercises[w.current];
-      sx.max = !sx.max;
+      sx.max = !sx.max; delete sx.dl;
       if (!sx.max) delete sx.max;
+      if (sx.status !== 'done') sx.draft = null;
+      saveData(); renderWorkout();
+      return;
+    }
+    if (e.target.closest('[data-dl]')) {   // przełączenie: deload / zwykłe serie
+      const w = W(), sx = w.exercises[w.current];
+      if (sx.dl) delete sx.dl; else { sx.dl = true; delete sx.max; }
       if (sx.status !== 'done') sx.draft = null;
       saveData(); renderWorkout();
       return;
@@ -2066,7 +2097,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     const w = W(); if (!w) return;
     $('sidePanel').innerHTML = `<h3>Ćwiczenia</h3>` + w.exercises.map((sx, i) => {
       const ex = getEx(sx.ex), p = pFor(sx.ex, wkKey);
-      const meta = sx.status === 'done' ? resultsText(ex, p, sx.results) : (p.mode === 'none' ? '' : 'cel: ') + targetText(ex, p, targetFor(sx.ex, wkKey));
+      const meta = sx.status === 'done' ? resultsText(ex, p, sx.results) : (p.mode === 'none' ? '' : sx.dl ? 'deload: ' : 'cel: ') + targetText(ex, p, goalOf(sx, p, wkKey));
       return `<button class="sp-item ${i === w.current ? 'current' : ''} ${ssPair(w, i) ? 'ss' : ''}" data-goto="${i}">${railItem(w, sx, i, w.current)}
         <div class="sp-text"><div class="sp-name">${esc(ex.en)}</div><div class="sp-meta">${meta}</div></div></button>`;
     }).join('') + `<button class="sp-item" data-goto="-2"><span class="rail-item add">+</span><div class="sp-text"><div class="sp-name">Dodaj ćwiczenie</div></div></button>`;
@@ -2242,7 +2273,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
       const sx = w.exercises[w.current];
       // zrobione ćwiczenie: zostają zapisane serie, zmienia się tylko nazwa
       if (sx.status === 'done' && sx.results && sx.results.length) { sx.ex = id; sx.draft = null; }
-      else { Object.assign(sx, newSx(id)); w.done = false; }
+      else { Object.assign(sx, newSx(id)); delete sx.dl; w.done = false; }
       saveData(); closeSheet(); showToast('Zamieniono ćwiczenie');
     } else {
       addExercise(id); closeSheet();
@@ -2633,6 +2664,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     sortedKeys().filter(k => counts(k)).forEach(k => data.workouts[k].exercises.forEach(e => {
       if (e.status !== 'done' || !setsOf(e).length) return;
       if (e.max) { const m = maxSet(e); if (m) (maxEx[e.ex] = maxEx[e.ex] || []).push({ k, m }); return; }
+      if (e.dl) return;   // deload nie jest spadkiem
       (byEx[e.ex] = byEx[e.ex] || []).push({ k, e });
     }));
     const drops = new Set(), raised = [], rowsEx = [];
@@ -2735,14 +2767,14 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
   }
   function drawExHistory(id, list, multi) {
     const ex = getEx(id), p = P(id), uw = usesWeight(p);
-    const pts = list.filter(x => !x.e.max).map(({ k, e }) => { const w = workW(e) || 0, ss = setsOf(e).filter(s => (s.w || 0) === w);
+    const pts = list.filter(x => !x.e.max && !x.e.dl).map(({ k, e }) => { const w = workW(e) || 0, ss = setsOf(e).filter(s => (s.w || 0) === w);
       return { k, x: dayNum(k), y: uw ? w : Math.min(...ss.map(s => s.r)), t: resultsText(ex, p, setsOf(e)) }; });
     const mpts = list.filter(x => x.e.max && maxSet(x.e)).map(({ k, e }) => { const m = maxSet(e); return { k, x: dayNum(k), y: m.w, t: 'max ' + setTxt(m), mx: true }; });
     const all = pts.concat(mpts).sort((a, b) => a.x - b.x);
     const unit = uw ? (p.mode === 'assist' ? 'kg pomocy' : 'kg') : unitWord(p);
     const dm = k => { const [y, m, d] = k.split('-'); return `${d}.${m}`; };
     const rows = list.slice().reverse().map(({ k, e }) => { const [y, m, d] = k.split('-'), g = multi ? '' : gymName(data.workouts[k].gym);
-      return `<div class="eh-row"><div class="eh-d">${d}.${m}.${y}${e.max ? '<i class="eh-max">max</i>' : ''}${g ? `<span>${esc(g)}</span>` : ''}</div><div class="eh-r">${resultsText(ex, p, setsOf(e))}</div></div>`; }).join('');
+      return `<div class="eh-row"><div class="eh-d">${d}.${m}.${y}${e.max ? '<i class="eh-max">max</i>' : e.dl ? '<i class="eh-max dl">deload</i>' : ''}${g ? `<span>${esc(g)}</span>` : ''}</div><div class="eh-r">${resultsText(ex, p, setsOf(e))}</div></div>`; }).join('');
     $('ehBody').innerHTML = `
       ${all.length > 1 ? `<div class="eh-chart" id="ehChart"></div>` : ''}
       <div class="eh-list">${rows}</div>`;
@@ -2850,7 +2882,7 @@ body{background-color:#ECEBE3;background-image:url(data:image/svg+xml;base64,PHN
     return w.exercises.filter(sx => sx.status === 'done' && sx.results && sx.results.length).map((sx, i) => {
       const ex = getEx(sx.ex), p = pFor(sx.ex, key), t = targetFor(sx.ex, key);
       return [key, gn, i + 1, ex.en, ex.pl || '', partLbl(ex.part || ''), resultsText(ex, p, sx.results), sx.results.length,
-        sx.max ? 'max' : p.mode === 'none' ? '' : targetText(ex, p, t), sx.max ? '' : metTargetAt(key, sx)];
+        sx.max ? 'max' : sx.dl ? 'deload' : p.mode === 'none' ? '' : targetText(ex, p, t), sx.max || sx.dl ? '' : metTargetAt(key, sx)];
     });
   }
   function sheetTargets() {
